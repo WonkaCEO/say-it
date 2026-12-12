@@ -452,7 +452,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.17 (Dec 12)';
+const APP_VERSION='0.18 (Dec 12)';
 const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
@@ -589,7 +589,7 @@ let playAll=null;
 const stopAll=()=>{if(!playAll)return;const pa=playAll;pa.stop=true;playAll=null;player.pause();pa.btn.classList.remove('on');pa.btn.innerHTML=pa.label;document.querySelectorAll('.tile.playing').forEach(t=>t.classList.remove('playing'))};
 const playList=async(container,btn)=>{if(playAll){stopAll();return}const run=playAll={stop:false,btn};btn.classList.add('on');run.label=btn.innerHTML;btn.textContent='Stop';logEvent('hear_all');
   for(const t of [...container.querySelectorAll('.tile')]){if(run.stop)break;const b=buttons.find(x=>x.id===t.dataset.id);if(!b||!b.voiced)continue;const r=recById.get(b.recId);if(!r)continue;
-    t.classList.add('playing');t.scrollIntoView({block:'nearest',behavior:'smooth'});await playBlob(r.blob,'r'+r.id);t.classList.remove('playing');await new Promise(z=>setTimeout(z,500))}
+    t.classList.add('playing');t.scrollIntoView({block:'nearest',behavior:'smooth'});await new Promise(z=>setTimeout(z,250));const wt=comeAlive(t);if(wt)await new Promise(z=>setTimeout(z,wt));await playBlob(r.blob,'r'+r.id);t.classList.remove('playing');await new Promise(z=>setTimeout(z,500))}
   if(playAll===run)stopAll()};
 $('listenBtn').onclick=()=>playList($('grid'),$('listenBtn'));
 $('stage').addEventListener('click',()=>{if(cur&&cur.phase==='rec')finishRec()});
