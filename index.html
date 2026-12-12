@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #doneTile{width:min(300px,60vw)}
 #showCard{background:var(--card);border-radius:28px;padding:28px 36px;display:flex;align-items:center;gap:24px;max-width:600px}
 #showCard img{width:120px;height:120px;border-radius:50%;object-fit:cover}
-#showCard p{font-size:34px;font-weight:700;margin:0;line-height:1.15;text-align:left}
+#showCard p{font-size:34px;font-weight:700;margin:0;line-height:1.15;text-align:left}#showCard p small{display:block;font-size:17px;font-weight:400;color:var(--soft);margin-top:6px}#showCard{border:3px solid var(--pink);font:inherit;color:inherit;cursor:pointer}
 
 /* overlays */
 .sheet{position:fixed;inset:0;background:rgba(10,14,20,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
@@ -452,7 +452,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.18 (Dec 12)';
+const APP_VERSION='0.19 (Dec 12)';
 const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
@@ -612,7 +612,7 @@ const ICON={
  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:28px;height:28px;vertical-align:-6px;margin-right:8px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'};
 const cb=(id,cls,icon,label)=>`<button class="cb ${cls}" id="${id}"><span class="c">${icon}</span>${label}</button>`;
 
-const newDraft=()=>{draft={id:uid(),name:'',src:null,photo:null,fresh:true};CR.cv=null;$('nameIn').value='';nameState();go('name');setTimeout(()=>$('nameIn').focus(),80)};
+const newDraft=()=>{draft={id:uid(),name:'',src:null,photo:null,fresh:true};CR.cv=null;$('nameIn').value='';nameState();go('name');$('nameIn').focus();setTimeout(()=>{if(document.activeElement!==$('nameIn'))$('nameIn').focus()},80)};
 const nameState=()=>{const v=$('nameIn').value.trim();$('nameNext').disabled=!v;$('nameClr').hidden=!$('nameIn').value};
 $('nameIn').oninput=nameState;
 $('nameClr').onclick=()=>{$('nameIn').value='';nameState();$('nameIn').focus()};
@@ -626,7 +626,7 @@ const heroDone=()=>{cropFor=null;CR.cv=null;if(photoBack==='home'&&!photoFor){ph
 const btnPhotoDone=()=>{cropFor=null;photoFor=null;CR.cv=null;if(photoBack==='home'){photoBack='parent';toHome();return}go('parent');tab='models';renderTabs();renderTab()};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const sc=b.closest('.screen').id;if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}
   if(sc==='name'){cancelDraft();return}
-  if(sc==='photo'){go('name');$('nameIn').value=draft.name;nameState();return}
+  if(sc==='photo'){go('name');$('nameIn').value=draft.name;nameState();$('nameIn').focus();return}
   if(sc==='say'){if(cur&&cur.phase==='rec')return;try{speechSynthesis.cancel()}catch(e){}stopMic();if(cur&&cur.b.fresh){go('photo');renderPhoto()}else if(cur&&cur.opt.parent){cur=null;go('parent');renderTab()}else{cur=null;toHome()}}});
 
 /* crop */
@@ -713,10 +713,11 @@ const keep=async()=>{const c=cur,b=c.b,m=c.meta||{};await persistDraft(b);  cons
 const toHome=async()=>{await loadButtons();renderHome();go('home')};
 
 /* ============ done ============ */
-const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const card=names.length&&Math.random()*100<S.showCard;
-  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(names[Math.floor(Math.random()*names.length)])}</p></div>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':'<button class="pill" id="doneOk">Done</button>');
+const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const card=names.length&&Math.random()*100<S.showCard;const who=names[Math.floor(Math.random()*names.length)];
+  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<button id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(who)}!<small>Tap to hear it again</small></p></button>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':'<button class="pill" id="doneOk">Done</button>');
   if(card)logEvent('show_card',{buttonId:b.id});
-  go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(()=>playBlob(r.blob,'r'+r.id),250)},450);
+  go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(async()=>{await playBlob(r.blob,'r'+r.id);if(card&&$('done').classList.contains('on')){await new Promise(z=>setTimeout(z,400));speak('Go show '+who+'!')}},250)},450);
+  const sc=$('showCard');if(sc)sc.onclick=()=>{logEvent('show_card_play',{buttonId:b.id});try{speechSynthesis.cancel()}catch(e){}comeAlive(sc);setTimeout(()=>playBlob(r.blob,'r'+r.id),250)};
   $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};$('doneOk').onclick=toHome;const st=$('songTime');if(st)st.onclick=async()=>{await loadSongs();const L=songs.filter(x=>x.on&&!x.broken);if(!L.length){toHome();return}logEvent('song_reward');await toHome();playSong(L[Math.floor(Math.random()*L.length)].vid,Math.min(S.songMax||90,60))}};
 
 /* ============ parent lock ============ */
