@@ -40,6 +40,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* home */
 #home{padding:0}
 #hero{position:relative;background:var(--band);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:center;padding:calc(env(safe-area-inset-top) + 28px) calc(env(safe-area-inset-right) + 36px) 32px calc(env(safe-area-inset-left) + 36px)}
+#heroWrap{display:flex;flex-direction:column;align-items:center;gap:4px}#heroAsk{font-size:15px;min-height:40px;padding:6px 10px}
 #heroPic{width:100%;aspect-ratio:1;border-radius:50%;background:var(--card);overflow:hidden;display:grid;place-items:center;border:6px solid var(--card);box-shadow:0 8px 30px rgba(60,40,120,.12)}
 #heroPic svg{width:86%;margin-top:14%}#heroPic img{width:100%;height:100%;object-fit:cover}
 #hello{font-size:clamp(40px,6vw,64px);line-height:1.05;margin:0 0 6px}
@@ -234,7 +235,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 <section class="screen on" id="home">
   <div id="hero">
     <button id="lockdot" aria-label="Grown-ups: press and hold"><i></i><svg viewBox="0 0 56 56"><circle id="lockring" cx="28" cy="28" r="25" fill="none" stroke="var(--acc)" stroke-width="4" stroke-dasharray="157" stroke-dashoffset="157"/></svg></button>
-    <div id="heroPic"><svg id="girl" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 250" stroke="#2a2230" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <div id="heroWrap"><div id="heroPic"><svg id="girl" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 250" stroke="#2a2230" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
 <path d="M28 250c4-44 40-62 92-62s88 18 92 62z" fill="#33313d"/>
 <path d="M58 232c20-6 40-6 56 2" fill="none" stroke="#f472b6" stroke-width="7"/>
 <path d="M100 170h40v28c-6 8-34 8-40 0z" fill="#f1c4a5"/>
@@ -256,7 +257,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 <ellipse cx="84" cy="144" rx="10" ry="6" fill="#f9a8b8" stroke="none" opacity=".6"/><ellipse cx="156" cy="144" rx="10" ry="6" fill="#f9a8b8" stroke="none" opacity=".6"/>
 <path d="M98 150c8 14 36 14 44 0z" fill="#fff"/>
 <path d="M98 150c8 14 36 14 44 0" fill="none"/>
-</svg><img id="heroImg" alt="" hidden></div>
+</svg><img id="heroImg" alt="" hidden></div><button id="heroAsk" class="link" hidden>Grown-ups: use a photo of her</button></div>
     <div id="heroText">
       <h1 id="hello">Hi!</h1>
       <p id="heroSub">Make a sticker, then say its name.</p>
@@ -406,7 +407,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.15 (Dec 12)';
+const APP_VERSION='0.16 (Dec 12)';
 const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
@@ -503,20 +504,22 @@ $('bkBack').onclick=()=>{stopAll();toHome()};
 $('bkHear').onclick=()=>playList($('bkGrid'),$('bkHear'));
 let heroKey='';
 const renderHero=async()=>{const h=await get('kv','hero');const mode=S.heroMode||'cartoon';const img=$('heroImg'),g=$('girl');
-  if(mode==='cartoon'||!h||!h.v){img.hidden=true;g.style.display='';return}
+  $('heroAsk').hidden=!!(h&&h.v);if(mode==='cartoon'||!h||!h.v){img.hidden=true;g.style.display='';return}
   const k=mode+h.t;if(k!==heroKey){heroKey=k;img.src=(mode==='sketch'||mode==='color')?await sketchURL(h.v,mode):URL.createObjectURL(h.v)}img.hidden=false;g.style.display='none'};
 /* coloring-book look, made on the iPad: smooth, find edges (difference of blurs), fade the busy background */
 const boxBlur=(src,W,r)=>{const t=new Float32Array(W*W),o=new Float32Array(W*W),n=2*r+1;
   for(let y=0;y<W;y++){let s=0;for(let x=-r;x<=r;x++)s+=src[y*W+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[y*W+x]=s/n;s+=src[y*W+Math.min(W-1,x+r+1)]-src[y*W+Math.max(0,x-r)]}}
   for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(W-1,Math.max(0,y))*W+x];for(let y=0;y<W;y++){o[y*W+x]=s/n;s+=t[Math.min(W-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}return o};
 const gauss=(a,W,sig)=>{const r=Math.max(1,Math.round(sig*0.9));return boxBlur(boxBlur(boxBlur(a,W,r),W,r),W,r)};
+const max3=(a,W)=>{const o=new Float32Array(W*W);for(let y=0;y<W;y++)for(let x=0;x<W;x++){let m=0;for(let dy=-1;dy<=1;dy++){const yy=Math.min(W-1,Math.max(0,y+dy));for(let dx=-1;dx<=1;dx++){const v=a[yy*W+Math.min(W-1,Math.max(0,x+dx))];if(v>m)m=v}}o[y*W+x]=m}return o};
 const median5=(a,W)=>{const o=new Float32Array(W*W),v=new Float32Array(25);for(let y=0;y<W;y++)for(let x=0;x<W;x++){let k=0;for(let dy=-2;dy<=2;dy++){const yy=Math.min(W-1,Math.max(0,y+dy));for(let dx=-2;dx<=2;dx++)v[k++]=a[yy*W+Math.min(W-1,Math.max(0,x+dx))]}v.sort();o[y*W+x]=v[12]}return o};
 const sketchURL=(blob,mode)=>new Promise(res=>{const im=new Image();im.onload=()=>{const W=600,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.drawImage(im,0,0,W,W);const d=x.getImageData(0,0,W,W),p=d.data,N=W*W;
   const R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N),g=new Float32Array(N);for(let i=0;i<N;i++){R[i]=p[i*4]/255;G[i]=p[i*4+1]/255;B[i]=p[i*4+2]/255;g[i]=0.3*R[i]+0.59*G[i]+0.11*B[i]}
-  const gm=median5(median5(g,W),W),g1=gauss(gm,W,2),g2=gauss(gm,W,4);
+  const gm=median5(median5(median5(g,W),W),W),g1=gauss(gm,W,2),g2=gauss(gm,W,4);
   let cr,cg,cb;if(mode==='color'){cr=gauss(median5(R,W),W,1.5);cg=gauss(median5(G,W),W,1.5);cb=gauss(median5(B,W),W,1.5)}
-  for(let y=0;y<W;y++)for(let x2=0;x2<W;x2++){const i=y*W+x2;const r=Math.hypot(x2-W/2,y-W/2)/W;const fade=Math.min(1,Math.max(0,(0.5-r)/0.12));
-    const dark=Math.min(1,Math.max(0,(g2[i]-g1[i]-0.015)/0.03))*fade;const ln=1-dark;
+  const dk=new Float32Array(N);for(let i=0;i<N;i++)dk[i]=Math.min(1,Math.max(0,(g2[i]-g1[i]-0.008)/0.02));const dd=gauss(max3(dk,W),W,1);
+  for(let y=0;y<W;y++)for(let x2=0;x2<W;x2++){const i=y*W+x2;const r=Math.hypot(x2-W/2,y-W/2)/W;const fade=Math.min(1,Math.max(0,(0.47-r)/0.1));
+    const dark=Math.min(1,dd[i]*1.1)*fade;const ln=1-dark;
     if(mode==='color'){const q=v=>{v=Math.round(v*5)/5;v=1-(1-v)*0.55;return 1-(1-v)*fade};p[i*4]=255*q(cr[i])*ln;p[i*4+1]=255*q(cg[i])*ln;p[i*4+2]=255*q(cb[i])*ln}
     else{p[i*4]=p[i*4+1]=p[i*4+2]=255*ln}p[i*4+3]=255}
   x.putImageData(d,0,0);c.toBlob(b=>res(URL.createObjectURL(b)),'image/png')};im.src=URL.createObjectURL(blob)});
@@ -574,7 +577,7 @@ $('nameNext').onclick=()=>{draft.name=$('nameIn').value.trim().replace(/\s+/g,' 
 const cancelDraft=async()=>{if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}if(cur&&cur.phase==='rec')return;const has=draft&&(draft.name||draft.src||$('nameIn').value.trim());
   if(has&&!await ask('Throw this one away?','This button will not be saved.'))return;stopMic();draft=null;cur=null;toHome()};
 document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=cancelDraft);
-const heroDone=()=>{cropFor=null;CR.cv=null;if(setupPhoto){setupPhoto=false;go('setup');get('kv','hero').then(h=>{if(h&&h.v)$('suPhotoNote').textContent='Photo saved. It will show as a coloring-book drawing.'});return}go('parent');tab='settings';renderTabs();renderTab()};
+const heroDone=()=>{cropFor=null;CR.cv=null;if(photoBack==='home'&&!photoFor){photoBack='parent';heroKey='';toHome();return}if(setupPhoto){setupPhoto=false;go('setup');get('kv','hero').then(h=>{if(h&&h.v)$('suPhotoNote').textContent='Photo saved. It will show as a coloring-book drawing.'});return}go('parent');tab='settings';renderTabs();renderTab()};
 const btnPhotoDone=()=>{cropFor=null;photoFor=null;CR.cv=null;if(photoBack==='home'){photoBack='parent';toHome();return}go('parent');tab='models';renderTabs();renderTab()};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const sc=b.closest('.screen').id;if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}
   if(sc==='name'){cancelDraft();return}
@@ -679,10 +682,12 @@ $('lockdot').addEventListener('pointerdown',holdBegin);['pointerup','pointerleav
 $('lockdot').addEventListener('contextmenu',e=>e.preventDefault());
 let code='';const drawDots=()=>{[...$('codeDots').children].forEach((d,i)=>d.classList.toggle('f',i<code.length))};
 $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}">${k}</button>`).join('');
+let afterLock=null;
 const openLock=()=>{code='';drawDots();$('codeHint').textContent=S.code===DEF.code?'First time: the code is 1234. Change it in Settings.':'';$('lock').classList.add('on')};
 $('pad').onclick=e=>{const k=e.target.closest('button');if(!k)return;const v=k.dataset.k;if(v==='⌫')code=code.slice(0,-1);else if(code.length<4)code+=v;drawDots();
-  if(code.length===4){if(code===S.code){$('lock').classList.remove('on');openParent()}else{setTimeout(()=>{code='';drawDots()},250)}}};
-$('lockCancel').onclick=()=>$('lock').classList.remove('on');
+  if(code.length===4){if(code===S.code){$('lock').classList.remove('on');if(afterLock){const f=afterLock;afterLock=null;f()}else openParent()}else{setTimeout(()=>{code='';drawDots()},250)}}};
+$('lockCancel').onclick=()=>{afterLock=null;$('lock').classList.remove('on')};
+$('heroAsk').onclick=()=>{afterLock=()=>{photoBack='home';setupPhoto=false;$('heroIn').click()};openLock()};
 
 /* ============ parent area ============ */
 const TABS=[['progress','Progress'],['log','Quick log'],['models','Buttons & voices'],['recs','Recordings'],['settings','Settings'],['sync','Sync'],['export','Export']];
