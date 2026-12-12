@@ -287,6 +287,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
     <div class="field"><label>2. A 4-digit grown-up code</label><input class="tx" id="suCode" inputmode="numeric" maxlength="4" placeholder="4 digits" style="width:180px"><span class="note">To open Grown-ups, press and hold the faint dot in the top-left corner for 3 seconds, then type this code.</span></div>
     <div class="field"><label>3. Home picture</label><div class="row" style="justify-content:flex-start"><button class="sm acc" id="suPhoto">Choose a photo of her…</button><span class="note" id="suPhotoNote">Or skip to use the cartoon. Photos stay on this iPad.</span></div></div>
     <div class="field"><label>4. Microphone</label><div class="row" style="justify-content:flex-start"><button class="sm acc" id="suMic">Allow the microphone</button><span class="note" id="suMicNote">The iPad will ask once. Tap Allow.</span></div></div>
+    <div class="field" id="suSync" hidden><label>5. Already using Say it on another iPad?</label><span class="note">Sign in with the family account and everything comes over.</span><div class="row" style="justify-content:flex-start"><input class="tx" id="suEmail" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" style="flex:1"><input class="tx" id="suPw" type="password" placeholder="Password" autocomplete="current-password" style="flex:1"><button class="sm acc" id="suIn">Sign in</button></div><span class="note" id="suInMsg"></span></div>
     <button class="pill" id="suGo" style="align-self:flex-start;margin-top:10px">Start</button>
   </div>
 </section>
@@ -377,7 +378,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 <script>
 {
 /* ============ storage (IndexedDB, falls back to memory) ============ */
-const DBN='sayit',VER=1,STORES=['buttons','recs','events','logs','models','kv'];
+const DBN='sayit',VER=2,STORES=['buttons','recs','events','logs','models','kv','outbox'];
 let idb=null,mem={};STORES.forEach(s=>mem[s]=new Map());
 const openDB=()=>new Promise(res=>{try{const r=indexedDB.open(DBN,VER);r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};r.onsuccess=()=>{idb=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
 const tx=(s,m)=>idb.transaction(s,m).objectStore(s);
@@ -386,12 +387,20 @@ const P=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.err
    lose a stored Blob when the record holding it is saved again (that broke photos on re-record). */
 const enc=async o=>{const r={...o};for(const k of Object.keys(r)){const v=r[k];if(v instanceof Blob){try{r[k]={__ab:await v.arrayBuffer(),type:v.type}}catch(e){console.warn('lost',k,e);r[k]=null}}}return r};
 const dec=o=>{if(!o||typeof o!=='object')return o;const r={...o};for(const k of Object.keys(r)){const v=r[k];if(v&&v.__ab)r[k]=new Blob([v.__ab],{type:v.type||''})}return r};
-const put=async(s,o)=>{const e=await enc(o);if(s==='buttons'&&!e.photo&&idb){try{const old=await P(tx(s,'readonly').get(o.id));if(old&&old.photo&&old.photo.__ab)e.photo=old.photo}catch(err){}}if(idb){try{await P(tx(s,'readwrite').put(e));return}catch(err){console.warn(err)}}mem[s].set(o.id,e)};
+const SYNCED=['buttons','recs','events','logs','models','kv'];
+const syncable=(s,id)=>SYNCED.includes(s)&&!(s==='kv'&&String(id).startsWith('sync:'));
+const put=async(s,o,opt={})=>{if(opt.sync!==false&&syncable(s,o.id))o={...o,updatedAt:Date.now()};const e=await enc(o);if(s==='buttons'&&!e.photo&&idb){try{const old=await P(tx(s,'readonly').get(o.id));if(old&&old.photo&&old.photo.__ab)e.photo=old.photo}catch(err){}}
+  let ok=false;if(idb){try{await P(tx(s,'readwrite').put(e));ok=true}catch(err){console.warn(err)}}if(!ok)mem[s].set(o.id,e);
+  if(opt.sync!==false&&syncable(s,o.id))queue(s,o.id,'put')};
 const all=async s=>{let r;if(idb){try{r=await P(tx(s,'readonly').getAll())}catch(e){}}if(!r)r=[...mem[s].values()];return r.map(dec)};
 const get=async(s,id)=>{let r;if(idb){try{r=await P(tx(s,'readonly').get(id))}catch(e){}}if(r===undefined)r=mem[s].get(id);return dec(r)};
 const migrate=async()=>{if(!idb)return;for(const st of['buttons','recs','models','kv']){let rows=[];try{rows=await P(tx(st,'readonly').getAll())}catch(e){continue}
-  for(const row of rows){if(Object.values(row).some(v=>v instanceof Blob)){await put(st,row)}}}};
-const del=async(s,id)=>{if(idb){try{await P(tx(s,'readwrite').delete(id));return}catch(e){}}mem[s].delete(id)};
+  for(const row of rows){if(Object.values(row).some(v=>v instanceof Blob)){await put(st,row,{sync:false})}}}};
+const del=async(s,id,opt={})=>{let ok=false;if(idb){try{await P(tx(s,'readwrite').delete(id));ok=true}catch(e){}}if(!ok)mem[s].delete(id);if(opt.sync!==false&&syncable(s,id))queue(s,id,'del')};
+const rawGet=async(s,id)=>{if(idb){try{return await P(tx(s,'readonly').get(id))}catch(e){}}return mem[s].get(id)};
+const rawAll=async s=>{if(idb){try{return await P(tx(s,'readonly').getAll())}catch(e){}}return[...mem[s].values()]};
+const rawPut=async(s,o)=>{if(idb){try{await P(tx(s,'readwrite').put(o));return}catch(e){}}mem[s].set(o.id,o)};
+const queue=async(s,id,op)=>{await rawPut('outbox',{id:s+'|'+id,store:s,rid:id,op,t:Date.now()});scheduleSync()};
 const clear=async s=>{if(idb){try{await P(tx(s,'readwrite').clear());return}catch(e){}}mem[s].clear()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
@@ -675,13 +684,13 @@ $('pad').onclick=e=>{const k=e.target.closest('button');if(!k)return;const v=k.d
 $('lockCancel').onclick=()=>$('lock').classList.remove('on');
 
 /* ============ parent area ============ */
-const TABS=[['progress','Progress'],['log','Quick log'],['models','Buttons & voices'],['recs','Recordings'],['settings','Settings'],['export','Export']];
+const TABS=[['progress','Progress'],['log','Quick log'],['models','Buttons & voices'],['recs','Recordings'],['settings','Settings'],['sync','Sync'],['export','Export']];
 let tab='progress';
 const openParent=()=>{stopAll();go('parent');renderTabs();renderTab()};
 $('pClose').onclick=toHome;
 const renderTabs=()=>{$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderTab()};
-const renderTab=()=>({progress:tProgress,log:tLog,models:tModels,recs:tRecs,settings:tSettings,export:tExport})[tab]();
+const renderTab=()=>({progress:tProgress,log:tLog,models:tModels,recs:tRecs,settings:tSettings,sync:tSync,export:tExport})[tab]();
 
 const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return d.getTime()};
 const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
@@ -801,7 +810,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
   $('ttsTest').onclick=()=>{window._ttsLast='not started';const t0=Date.now();speak('apple').then(()=>{loadVoices();const v=pickVoice();$('ttsDiag').textContent=`${window._ttsLast} · ${voices.length} voices · using ${v?v.name:'default'} · ${((Date.now()-t0)/1000).toFixed(1)}s · ${matchMedia('(display-mode: standalone)').matches?'home screen app':'Safari'}`})};
   $('namesIn').onchange=e=>{S.names=e.target.value;saveSettings();toast('Saved')};
   $('codeSave').onclick=()=>{const c=$('codeIn').value.trim();if(!/^\d{4}$/.test(c)){toast('Use 4 digits');return}S.code=c;saveSettings();$('codeIn').value='';toast('Code changed')};
-  $('wipe').onclick=async()=>{if(!await ask('Delete everything?','This removes every button, photo, recording, model voice and log on this iPad. It cannot be undone. Export first if you want a copy.'))return;for(const s of['buttons','recs','events','logs','models'])await clear(s);recById.clear();modelCache.clear();unpCount=0;await loadButtons();toast('Deleted');tSettings()}};
+  $('wipe').onclick=async()=>{if(!await ask('Delete everything?','This removes every sticker, photo, recording, model voice and log on this iPad, and on her other iPads and the backup if sync is on. It cannot be undone. Export first if you want a copy.'))return;for(const s of['buttons','recs','events','logs','models']){for(const r of await rawAll(s))await del(s,r.id)}recById.clear();modelCache.clear();unpCount=0;await loadButtons();toast('Deleted');tSettings()}};
 
 const csvCell=v=>{const s=v==null?'':String(v);return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const buildCSVs=async()=>{const [recs,logs,evs]=await Promise.all([all('recs'),all('logs'),all('events')]);
@@ -823,13 +832,65 @@ const tExport=()=>{$('pBody').innerHTML=`<div class="sec"><h3>Export for her SLP
 const photoPicked=async f=>{if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
 $('btnCam').onchange=()=>{const f=$('btnCam').files[0];$('btnCam').value='';photoPicked(f)};
 $('heroIn').onchange=async()=>{const f=$('heroIn').files[0];$('heroIn').value='';if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
+/* ============ sync (Supabase: one private family account) ============ */
+const SB_URL='',SB_KEY=''; // filled in once the family's Supabase project exists
+let sb=null,sbUser=null,syncBusy=false,syncT=0,lastSync=null,syncErr='';
+const syncOn=()=>!!(SB_URL&&SB_KEY);
+const loadSB=()=>new Promise((res,rej)=>{if(window.supabase)return res();const sc=document.createElement('script');sc.src='supabase.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+const sbInit=async()=>{if(!syncOn())return null;if(sb)return sb;try{await loadSB();sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'sayit-auth'}});const {data}=await sb.auth.getSession();sbUser=data&&data.session?data.session.user:null;
+  sb.auth.onAuthStateChange((_e,sess)=>{sbUser=sess?sess.user:null})}catch(e){console.warn('sync load',e);sb=null}return sb};
+const safeKey=id=>String(id).replace(/[^\w-]/g,c=>'_'+c.charCodeAt(0).toString(16));
+const scheduleSync=()=>{if(!syncOn())return;clearTimeout(syncT);syncT=setTimeout(syncNow,1500)};
+const pendingCount=async()=>(await rawAll('outbox')).length;
+const push=async()=>{const ob=(await rawAll('outbox')).sort((a,b)=>a.t-b.t);const uid=sbUser.id;
+  for(const e of ob){const base=`${uid}/${e.store}/${safeKey(e.rid)}`;
+    if(e.op==='put'){const raw=await rawGet(e.store,e.rid);if(raw){const data={};
+      for(const [k,v] of Object.entries(raw)){if(v&&v.__ab){const path=`${base}/${k}`;const {error}=await sb.storage.from('media').upload(path,new Blob([v.__ab],{type:v.type||'application/octet-stream'}),{upsert:true,contentType:v.type||'application/octet-stream'});if(error)throw error;data[k]={__media:path,type:v.type||''}}else data[k]=v}
+      const {error}=await sb.from('items').upsert({user_id:uid,store:e.store,id:e.rid,data,deleted:false},{onConflict:'user_id,store,id'});if(error)throw error}}
+    else{const {error}=await sb.from('items').upsert({user_id:uid,store:e.store,id:e.rid,data:null,deleted:true},{onConflict:'user_id,store,id'});if(error)throw error;
+      sb.storage.from('media').remove(['photo','blob','v'].map(k=>`${base}/${k}`)).catch(()=>{})}
+    const cur2=await rawGet('outbox',e.id);if(cur2&&cur2.t===e.t)await del('outbox',e.id,{sync:false})}};
+const pull=async()=>{const key='sayit:lastPull:'+sbUser.id;let since=localStorage.getItem(key)||'1970-01-01T00:00:00Z',max=since,changed=false;const pend=new Set((await rawAll('outbox')).map(e=>e.id));
+  for(let from=0;;from+=500){const {data,error}=await sb.from('items').select('store,id,data,deleted,updated_at').gt('updated_at',since).order('updated_at').range(from,from+499);if(error)throw error;
+    for(const r of data){if(r.updated_at>max)max=r.updated_at;if(!SYNCED.includes(r.store)||pend.has(r.store+'|'+r.id))continue;
+      if(r.deleted){if(await rawGet(r.store,r.id)){await del(r.store,r.id,{sync:false});changed=true}continue}
+      const local=await rawGet(r.store,r.id);if(local&&local.updatedAt&&r.data&&r.data.updatedAt&&local.updatedAt>=r.data.updatedAt)continue;
+      const rec={...r.data};for(const [k,v] of Object.entries(rec)){if(v&&v.__media){const {data:bl,error:er}=await sb.storage.from('media').download(v.__media);if(er||!bl){rec[k]=local&&local[k]||null}else rec[k]={__ab:await bl.arrayBuffer(),type:v.type||bl.type}}}
+      await rawPut(r.store,rec);changed=true}
+    if(data.length<500)break}
+  localStorage.setItem(key,max);return changed};
+const reloadState=async()=>{await loadSettings();await loadButtons();recById.clear();(await all('recs')).forEach(r=>recById.set(r.id,r));modelCache.clear();(await all('models')).forEach(m=>modelCache.set(m.id,m));unpCount=[...recById.values()].filter(r=>r.kept&&!r.prompted).length;heroKey='';
+  if($('home').classList.contains('on'))renderHome();if($('parent').classList.contains('on')&&tab!=='sync'&&tab!=='settings')renderTab()};
+const syncNow=async()=>{if(!syncOn()||syncBusy||!navigator.onLine)return;if(!await sbInit()||!sbUser)return;if(cur&&cur.phase==='rec'){scheduleSync();return}
+  syncBusy=true;try{await push();const ch=await pull();lastSync=Date.now();syncErr='';if(ch)await reloadState()}catch(e){console.warn('sync',e);syncErr=e.message||String(e)}finally{syncBusy=false}
+  if($('parent').classList.contains('on')&&tab==='sync')tSync()};
+const queueAll=async()=>{for(const s of SYNCED)for(const r of await rawAll(s))if(syncable(s,r.id))await rawPut('outbox',{id:s+'|'+r.id,store:s,rid:r.id,op:'put',t:Date.now()})};
+const signIn=async(email,pw)=>{if(!await sbInit())throw new Error('Sync could not load. Check the internet connection.');const {data,error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error;sbUser=data.user;await queueAll();await syncNow();return true};
+setInterval(()=>{if(!document.hidden)syncNow()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});window.addEventListener('online',()=>syncNow());
+
+const tSync=async()=>{if(!syncOn()){$('pBody').innerHTML=`<div class="sec"><h3>Sync and backup</h3><p class="note">Not set up yet. Everything is saved on this iPad only.</p></div>`;return}
+  await sbInit();const n=await pendingCount();
+  if(!sbUser){$('pBody').innerHTML=`<div class="sec"><h3>Sync and backup</h3><p class="note">Sign in with the family account to back up everything and share it with her other iPads. Sign in once on each iPad; it stays signed in.</p>
+    <div class="field"><label>Email</label><input class="tx" id="syEmail" type="email" autocomplete="username" autocapitalize="none"></div>
+    <div class="field"><label>Password</label><input class="tx" id="syPw" type="password" autocomplete="current-password"></div>
+    <button class="sm acc" id="syGo">Sign in</button> <span class="note" id="syMsg"></span></div>`;
+    $('syGo').onclick=async()=>{$('syMsg').textContent='Signing in…';try{await signIn($('syEmail').value.trim(),$('syPw').value);toast('Signed in. Syncing…');tSync()}catch(e){$('syMsg').textContent=e.message||'Could not sign in'}};return}
+  $('pBody').innerHTML=`<div class="sec"><h3>Sync and backup</h3><p class="note">Signed in as <b>${esc(sbUser.email)}</b>. Changes go to the backup and her other iPads within about 30 seconds when there's internet.</p>
+   <div class="kpis"><div class="kpi"><span>Last synced</span><b style="font-size:22px">${lastSync?esc(fmtDT(lastSync)):(syncBusy?'Syncing…':'Not yet')}</b></div><div class="kpi"><span>Waiting to upload</span><b>${n}</b></div></div>
+   ${syncErr?`<p class="note" style="color:#dc2626">Last problem: ${esc(syncErr)}</p>`:''}
+   <div class="row" style="justify-content:flex-start"><button class="sm acc" id="syNow">Sync now</button><button class="sm" id="syOut">Sign out of this iPad</button></div></div>`;
+  $('syNow').onclick=()=>{toast('Syncing…');syncNow()};
+  $('syOut').onclick=async()=>{if(!await ask('Sign out of this iPad?','Her stickers stay on this iPad, but stop syncing until you sign in again.'))return;await sb.auth.signOut();sbUser=null;tSync()}};
+
 /* first-time setup */
-const openSetup=()=>{$('suName').value=S.kidName||'';go('setup')};
+const openSetup=()=>{$('suName').value=S.kidName||'';$('suSync').hidden=!syncOn();go('setup')};
+$('suIn').onclick=async()=>{$('suInMsg').textContent='Signing in…';try{await signIn($('suEmail').value.trim(),$('suPw').value);firstRun=false;await reloadState();toast('Signed in. Her stickers are coming over.');toHome()}catch(e){$('suInMsg').textContent=e.message||'Could not sign in'}};
 $('suPhoto').onclick=()=>{setupPhoto=true;$('heroIn').click()};
 $('suMic').onclick=async()=>{try{const st=await getMic();releaseMic(st);$('suMicNote').textContent='Microphone is ready.'}catch(e){$('suMicNote').textContent='The microphone was not allowed. You can allow it later in iPad Settings › Safari › Microphone.'}};
-$('suGo').onclick=async()=>{const c=$('suCode').value.trim();if(c&&!/^\d{4}$/.test(c)){toast('The code needs 4 digits');return}if(c)S.code=c;S.kidName=$('suName').value.trim();await saveSettings();firstRun=false;toHome()};
+$('suGo').onclick=async()=>{if(sbUser){toHome();return}const c=$('suCode').value.trim();if(c&&!/^\d{4}$/.test(c)){toast('The code needs 4 digits');return}if(c)S.code=c;S.kidName=$('suName').value.trim();await saveSettings();firstRun=false;toHome()};
 /* ============ boot ============ */
-(async()=>{await openDB();try{await migrate()}catch(e){console.warn(e)}await loadSettings();await loadButtons();renderHome();(await all('models')).forEach(m=>modelCache.set(m.id,m));{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();if(firstRun&&!buttons.length)openSetup();
+(async()=>{await openDB();try{await migrate()}catch(e){console.warn(e)}await loadSettings();await loadButtons();renderHome();(await all('models')).forEach(m=>modelCache.set(m.id,m));{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();if(firstRun&&!buttons.length)openSetup();if(syncOn())sbInit().then(()=>syncNow());
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
 }
