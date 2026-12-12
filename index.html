@@ -287,6 +287,14 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 #say.cue-rec .waves .w2{opacity:calc(var(--lv)*1.2)}#say.cue-rec .waves .w3{opacity:calc(var(--lv)*1.6 - .3)}
 #say.cue-soft #cue{width:32%}#say.cue-soft .mouth{animation-duration:1.1s}#say.cue-soft .waves path{animation-duration:2.6s}
 #say.cue-none #cue{display:none}
+.listenMic{width:clamp(84px,12dvh,110px);height:clamp(84px,12dvh,110px);border-radius:50%;background:var(--teal);display:grid;place-items:center;animation:listenP 1.6s ease-out infinite}
+.listenMic svg{width:46px;height:46px}
+@keyframes listenP{0%{box-shadow:0 0 0 0 rgba(20,184,166,.55)}100%{box-shadow:0 0 0 30px rgba(20,184,166,0)}}
+#say.voice-hide .top .nav{visibility:hidden!important}
+#gSkip{position:absolute;right:0;top:0;width:96px;height:96px;z-index:5;display:none;place-items:center;-webkit-touch-callout:none;user-select:none}
+#say.voice #gSkip{display:grid}
+#gSkip svg{width:56px;height:56px;opacity:0;transition:opacity .2s}#gSkip.h svg{opacity:1}
+#gRing{stroke-dasharray:157;stroke-dashoffset:157}
 #sayWord.karaoke span{animation:kara 2.8s infinite;animation-delay:calc(var(--i)*.12s)}
 #say.cue-soft #sayWord.karaoke span{animation:none}
 @keyframes kara{0%,100%{color:inherit}8%{color:var(--pink)}22%{color:inherit}}
@@ -414,6 +422,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
     <div class="ctrls" id="sayBtns"></div>
     <div id="sayLater"></div>
   </div>
+  <div id="gSkip" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="none" stroke="var(--line)" stroke-width="4"/><circle id="gRing" cx="30" cy="30" r="25" fill="none" stroke="var(--teal)" stroke-width="4" transform="rotate(-90 30 30)"/></svg></div>
   <input type="file" id="recIn" accept="video/*,audio/*" capture="user" hidden>
 </section>
 
@@ -491,8 +500,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.26 (Dec 12)';
-const DEF={tapPrompt:true,code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,surprise:25,cueMode:'auto',showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
+const APP_VERSION='0.27 (Dec 12)';
+const DEF={sayMode:'voice',hearLvl:'mid',tapPrompt:true,code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,surprise:25,cueMode:'auto',showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
 const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v};else firstRun=true};
@@ -647,6 +656,7 @@ const ICON={
  stop:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/></svg>',
  play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
  redo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+ mic:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:28px;height:28px;vertical-align:-6px;margin-right:8px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'};
 const cb=(id,cls,icon,label)=>`<button class="cb ${cls}" id="${id}"><span class="c">${icon}</span>${label}</button>`;
@@ -666,7 +676,7 @@ const btnPhotoDone=()=>{cropFor=null;photoFor=null;CR.cv=null;if(photoBack==='ho
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const sc=b.closest('.screen').id;if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}
   if(sc==='name'){cancelDraft();return}
   if(sc==='photo'){go('name');$('nameIn').value=draft.name;nameState();$('nameIn').focus();return}
-  if(sc==='say'){if(cur&&cur.phase==='rec')return;try{speechSynthesis.cancel()}catch(e){}stopMic();if(cur&&cur.b.fresh){go('photo');renderPhoto()}else if(cur&&cur.opt.parent){cur=null;go('parent');renderTab()}else{cur=null;toHome()}}});
+  if(sc==='say'){if(cur&&cur.phase==='rec')return;try{speechSynthesis.cancel()}catch(e){}if(cur&&(cur.phase==='listen'||cur.phase==='idle'||cur.phase==='model')){discardRec();cur.phase='ready'}stopMic();if(cur&&cur.b.fresh){go('photo');renderPhoto()}else if(cur&&cur.opt.parent){cur=null;go('parent');renderTab()}else{cur=null;toHome()}}});
 
 /* crop */
 const CR={cv:null,w:0,h:0,z:1,tx:0,ty:0,base:1,F:0};
@@ -733,21 +743,25 @@ const startSay=(b,opt)=>{ // must be called straight from a tap so iOS lets the 
   cur={b,opt,phase:'ready',modelHeard:false,singLvl:singLevel(),modelFirst,t0:performance.now(),help:0,tries:0};
   $('sticker').src=photoUrl(b);$('sayWord').textContent=b.name;$('saySteps').style.visibility=b.fresh?'visible':'hidden';$('sayCancel').style.visibility=b.fresh?'visible':'hidden';
   go('say');sayUI();
-  if(modelFirst)hearIt(true)};
+  if(modelFirst)hearIt(true);else if(voiceOn())startListen()};
+const voiceOn=()=>!!cur&&S.sayMode!=='buttons'&&!cur.manual;
 const hearIt=async auto=>{if(!cur||cur.phase==='rec')return;cur.modelHeard=true;if(!auto){cur.help++;logEvent('help',{buttonId:cur.b.id})}
-  const prev=cur.phase;cur.phase='model';sayUI();await playModel(cur.b.name);if(!cur)return;cur.phase=prev==='review'?'review':'ready';if(cur.phase==='ready')cur.t0=performance.now();sayUI();if(cur.phase==='ready'&&S.tapPrompt&&cueLevel()==='full'&&!cur.prompted){cur.prompted=true;await new Promise(r=>setTimeout(r,450));if(cur&&cur.phase==='ready')speak('Your turn. Tap the red button.')}};
+  const prev=cur.phase;cur.phase='model';sayUI();await playModel(cur.b.name);if(!cur)return;cur.phase=prev==='review'?'review':'ready';if(cur.phase==='ready')cur.t0=performance.now();sayUI();if(cur.phase==='ready'&&voiceOn()){startListen();return}if(cur.phase==='ready'&&S.tapPrompt&&cueLevel()==='full'&&!cur.prompted){cur.prompted=true;await new Promise(r=>setTimeout(r,450));if(cur&&cur.phase==='ready')speak('Your turn. Tap the red button.')}};
 const cueLevel=()=>S.cueMode==='off'?'none':S.cueMode==='on'?'full':unpCount<5?'full':unpCount<15?'soft':'none';
 const sayUI=()=>{const c=cur,ph=c.phase,h=$('sayHint'),B=$('sayBtns'),st=$('stage');st.classList.toggle('live',ph==='rec');
-  const sy=$('say'),cl=cueLevel();sy.classList.toggle('cue-ready',ph==='ready');sy.classList.toggle('cue-model',ph==='model');sy.classList.toggle('cue-rec',ph==='rec');sy.classList.toggle('cue-soft',cl==='soft');sy.classList.toggle('cue-none',cl==='none');
+  const sy=$('say'),cl=cueLevel();sy.classList.toggle('cue-ready',ph==='ready');sy.classList.toggle('cue-model',ph==='model');sy.classList.toggle('cue-rec',ph==='rec'||ph==='listen');const vo=voiceOn();sy.classList.toggle('voice',vo);sy.classList.toggle('voice-hide',vo&&!!c.b.fresh);sy.classList.toggle('cue-soft',cl==='soft');sy.classList.toggle('cue-none',cl==='none');
   const sw=$('sayWord');if(ph==='model'&&cl!=='none'){if(!sw.classList.contains('karaoke')){sw.innerHTML=[...c.b.name].map((ch,i)=>`<span style="--i:${i}">${esc(ch)}</span>`).join('');sw.classList.add('karaoke')}}else if(sw.classList.contains('karaoke')){sw.classList.remove('karaoke');sw.textContent=c.b.name}
-  if(ph==='ready'||ph==='model'){h.textContent=ph==='model'?'Listen…':'Tap the red button, then say the name';
+  if((ph==='ready'||ph==='model')&&vo){h.textContent=ph==='model'?'Listen…':'';B.innerHTML=''}
+  else if(ph==='ready'||ph==='model'){h.textContent=ph==='model'?'Listen…':'Tap the red button, then say the name';
     B.innerHTML=cb('hearB',ph==='ready'&&cl!=='none'?'quiet':'',ICON.spk,'Hear it')+cb('recB','rec'+(ph==='ready'?' pulse':''),ICON.rec,'Record');if(ph==='model'){$('recB').disabled=true;$('hearB').disabled=true}}
+  if(ph==='listen'){h.textContent='Your turn! Say it';B.innerHTML='<div class="listenMic" aria-label="Listening">'+ICON.mic+'</div>'}
+  if(ph==='idle'){h.textContent='Tap the microphone and say it';B.innerHTML=cb('micB','rec pulse',ICON.mic,'Say it')}
   if(ph==='rec'){h.innerHTML='<span id="recTag"><i></i>Recording <span id="recT">0:00</span></span>';B.innerHTML=cb('stopB','stop',ICON.stop,'Tap to stop')}
   if(ph==='review'){h.textContent='Is that how you want it?';B.innerHTML=cb('playB','',ICON.play,'Play')+cb('redoB','',ICON.redo,'Redo')+cb('keepB','keep',ICON.ok,'Keep')}
-  const later=ph!=='rec'&&c.b.fresh&&S.gate!=='gate';$('sayLater').innerHTML=later?'<button class="link" id="laterB">Save this sticker for later</button>':'';
+  const later=ph!=='rec'&&!vo&&c.b.fresh&&S.gate!=='gate';$('sayLater').innerHTML=later?'<button class="link" id="laterB">Save this sticker for later</button>':'';
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
   on('hearB',()=>hearIt(false));on('recB',startRec);on('stopB',()=>finishRec());on('playB',()=>{logEvent('replay',{buttonId:c.b.id});playBlob(c.blob,'tmp'+c.key)});
-  on('redoB',()=>{c.tries++;logEvent('retry',{buttonId:c.b.id});startRec()});on('keepB',keep);
+  on('micB',()=>{logEvent('listen_restart',{buttonId:c.b.id});startListen()});on('redoB',()=>{c.tries++;logEvent('retry',{buttonId:c.b.id});startRec()});on('keepB',keep);
   on('laterB',async()=>{await persistDraft(c.b);logEvent('later',{buttonId:c.b.id,fresh:true});cur=null;toHome()})};
 const startRec=async()=>{const c=cur;try{speechSynthesis.cancel()}catch(e){}player.pause();
   try{stream=await getMic()}catch(e){if(e&&e.message==='nomic'||e&&e.name==='NotAllowedError'&&!navigator.mediaDevices){}$('recIn').click();if(e&&e.name==='NotAllowedError')toast('The microphone is blocked. Allow it in Settings › Safari › Microphone.');return}
@@ -763,12 +777,41 @@ const startRec=async()=>{const c=cur;try{speechSynthesis.cancel()}catch(e){}play
       if(c.first!=null&&now-lastLoud>2000){finishRec();return}
       if(el>30000){finishRec();return}}
     raf=requestAnimationFrame(tick)};tick()};
+const hearTh=()=>({low:0.01,mid:0.016,high:0.026})[S.hearLvl]||0.016;
+const discardRec=()=>{if(rec){rec.onstop=null;rec.ondataavailable=null}stopMic();chunks=[]};
+const startListen=async()=>{const c=cur;if(!c||c.phase==='listen'||c.phase==='rec'||!$('say').classList.contains('on'))return;
+  try{speechSynthesis.cancel()}catch(e){}
+  try{stream=await getMic()}catch(e){c.manual=true;c.phase='ready';sayUI();toast(e&&e.name==='NotAllowedError'?'The microphone is blocked. Allow it in Settings › Safari › Microphone.':'No microphone here, so use the buttons.');return}
+  if(cur!==c||!$('say').classList.contains('on')){stopMic();return}
+  Object.assign(c,{phase:'listen',auto:true,first:null,peak:0,sum:0,n:0,blob:null,stopping:false,loudMs:0});c.t0=performance.now();c.listens=(c.listens||0)+1;sayUI();
+  const a=ac();try{a.resume&&a.resume()}catch(e){}srcNode=a.createMediaStreamSource(stream);analyser=a.createAnalyser();analyser.fftSize=1024;srcNode.connect(analyser);
+  const mt=recMime();chunks=[];rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);c.mime=rec.mimeType||mt||'audio/mp4';rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start();
+  const rs=performance.now();let floor=0,fn=0,lastLoud=0,prev=rs;const buf=new Float32Array(analyser.fftSize);const sk=$('sticker');
+  const tick=()=>{if(!analyser||cur!==c||c.phase!=='listen')return;analyser.getFloatTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++)q+=buf[i]*buf[i];const r=Math.sqrt(q/buf.length),now=performance.now(),dt=Math.min(100,now-prev),el=now-rs;prev=now;
+    if(el<300){floor+=r;fn++}else{const th=Math.max((fn?floor/fn:0.004)*3,hearTh());const loud=r>th;
+      if(loud){if(c.first==null)c.first=now;c.loudMs+=dt;lastLoud=now;c.sum+=r;c.n++;if(r>c.peak)c.peak=r}
+      const lv=Math.min(1,Math.max(0,(r-th*0.6)/0.22));sk.style.transform=`scale(${1+lv*0.32})`;$('cue').style.setProperty('--lv',lv.toFixed(2));sk.style.boxShadow=`0 0 ${20+lv*90}px ${lv*40}px rgba(var(--glow),${0.15+lv*0.55})`;
+      if(c.first!=null){
+        if(c.loudMs>=300&&now-lastLoud>1500){logEvent('voice_detected',{buttonId:c.b.id,latency:Math.round(c.first-c.t0),listens:c.listens,replayed:!!c.replayed});finishRec();return}
+        if(c.loudMs<300&&now-lastLoud>1200){c.first=null;c.loudMs=0;c.sum=0;c.n=0;c.peak=0}
+        if(now-c.first>15000){finishRec();return}
+      }else if(el>10000&&!c.replayed){c.replayed=true;discardRec();logEvent('model_replay',{buttonId:c.b.id});c.modelHeard=true;c.help++;c.phase='model';sayUI();
+        playModel(c.b.name).then(()=>{if(cur===c&&c.phase==='model'){c.phase='ready';startListen()}});return}
+      else if(el>(c.replayed?50000:60000)){discardRec();c.phase='idle';logEvent('listen_timeout',{buttonId:c.b.id});sayUI();return}}
+    raf=requestAnimationFrame(tick)};tick()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur&&cur.phase==='listen'){discardRec();cur.phase='idle';sayUI()}});
+let gT=0;const gEl=$('gSkip');
+const gEnd=()=>{cancelAnimationFrame(gT);gEl.classList.remove('h');$('gRing').style.strokeDashoffset=157};
+gEl.addEventListener('pointerdown',e=>{e.preventDefault();const t0=performance.now();gEl.classList.add('h');const step=()=>{const p=Math.min(1,(performance.now()-t0)/2000);$('gRing').style.strokeDashoffset=157*(1-p);if(p>=1){gEnd();grownSkip();return}gT=requestAnimationFrame(step)};gT=requestAnimationFrame(step)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>gEl.addEventListener(ev,gEnd));gEl.addEventListener('contextmenu',e=>e.preventDefault());
+const grownSkip=async()=>{const c=cur;if(!c)return;try{speechSynthesis.cancel()}catch(e){}discardRec();c.phase='ready';logEvent('grownup_skip',{buttonId:c.b.id,fresh:!!c.b.fresh});
+  if(c.b.fresh){await persistDraft(c.b);cur=null;toast('Saved. It is waiting for her voice.');toHome()}else if(c.opt.parent){cur=null;go('parent');renderTab()}else{cur=null;toHome()}};
 const finishRec=()=>{const c=cur;if(!rec||!c||c.stopping)return;c.stopping=true;cancelAnimationFrame(raf);const r=rec,end=performance.now();
-  r.onstop=()=>{c.blob=new Blob(chunks,{type:c.mime});c.key=uid();c.meta={latency:c.first!=null?Math.round(c.first-c.t0):null,peak:c.peak,avg:c.n?c.sum/c.n:0,dur:c.first!=null?Math.round(end-c.first):null};stopMic();toReview()};try{r.stop()}catch(e){stopMic();toReview()}};
+  r.onstop=()=>{c.blob=new Blob(chunks,{type:c.mime});c.key=uid();c.meta={latency:c.first!=null?Math.round(c.first-c.t0):null,peak:c.peak,avg:c.n?c.sum/c.n:0,dur:c.first!=null?Math.round(end-c.first):null};stopMic();c.auto?keep():toReview()};try{r.stop()}catch(e){stopMic();c.auto?keep():toReview()}};
 $('recIn').onchange=async()=>{const f=$('recIn').files[0];$('recIn').value='';if(!f||!cur)return;cur.blob=f;cur.key=uid();cur.mime=f.type||'video/quicktime';cur.fallback=true;const an=await analyzeBlob(f);cur.meta={latency:null,peak:an.peak,avg:an.avg,dur:an.dur};toReview()};
 const toReview=()=>{const c=cur;if(!c)return;c.phase='review';const sk=$('sticker');sk.style.transform='';sk.style.boxShadow='';sayUI();if(c.blob)setTimeout(()=>playBlob(c.blob,'tmp'+c.key),150)};
-const keep=async()=>{const c=cur,b=c.b,m=c.meta||{};await persistDraft(b);  const r={id:uid(),buttonId:b.id,word:b.name,blob:c.blob,mime:c.mime,createdAt:Date.now(),prompted:!!c.modelHeard,modelFirst:!!c.modelFirst,help:c.help,latency:m.latency,peak:m.peak,avg:m.avg,dur:m.dur,tries:c.tries,sung:!!(S.sing&&c.modelHeard&&c.singLvl>0),singLevel:c.singLvl||0,rerecord:!!c.opt.rerecord,fallback:!!c.fallback,kept:true};
-  await put('recs',r);recById.set(r.id,r);if(!r.prompted)unpCount++;const saved=await get('buttons',b.id)||b;saved.voiced=true;saved.recId=r.id;saved.voicedAt=saved.voicedAt||Date.now();await put('buttons',saved);await loadButtons();cur=null;showDone(saved,r)};
+const keep=async()=>{const c=cur,b=c.b,m=c.meta||{};const nextUp=voiceOn()&&!!b.fresh;await persistDraft(b);  const r={id:uid(),buttonId:b.id,word:b.name,blob:c.blob,mime:c.mime,createdAt:Date.now(),prompted:!!c.modelHeard,modelFirst:!!c.modelFirst,help:c.help,latency:m.latency,peak:m.peak,avg:m.avg,dur:m.dur,tries:c.tries,sung:!!(S.sing&&c.modelHeard&&c.singLvl>0),singLevel:c.singLvl||0,rerecord:!!c.opt.rerecord,fallback:!!c.fallback,kept:true};
+  await put('recs',r);recById.set(r.id,r);if(!r.prompted)unpCount++;const saved=await get('buttons',b.id)||b;saved.voiced=true;saved.recId=r.id;saved.voicedAt=saved.voicedAt||Date.now();await put('buttons',saved);await loadButtons();cur=null;showDone(saved,r,nextUp)};
 const toHome=async()=>{await loadButtons();renderHome();go('home')};
 
 /* ============ done ============ */
@@ -777,15 +820,15 @@ const showTap=async(kind,b)=>{await put('logs',{id:uid(),kind,word:b.name,t:Date
   if(S.showAuto){if(kind==='unprompted'){S.showStreak=(S.showStreak||0)+1;S.showMiss=0;if(S.showStreak>=S.showAutoN&&S.showLvl<5){S.showLvl++;S.showStreak=0;toast('Nice. The Go show card moves to step '+S.showLvl)}}
     else{S.showMiss=(S.showMiss||0)+1;S.showStreak=0;if(S.showMiss>=2&&S.showLvl>1){S.showLvl--;S.showMiss=0;toast('The Go show card moves back to step '+S.showLvl)}}}
   await saveSettings();toast(kind==='unprompted'?'Logged: she said it herself':'Logged: needed help')};
-const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const L=S.showLvl||1;const card=L<5&&names.length&&Math.random()*100<S.showCard&&(L<4||Math.random()<1/3);const who=names[Math.floor(Math.random()*names.length)];
-  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div class="showWrap"><button id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(who)}!<small id="showHint">${L===1?'Tap to hear it again':''}</small></p></button><div class="showLog"><span>Grown-up:</span><button class="sm" id="shSelf">She said it herself</button><button class="sm" id="shHelp">Needed help</button></div></div>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':'<button class="pill" id="doneOk">Done</button>');
+const showDone=async(b,r,nextUp)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const L=S.showLvl||1;const card=L<5&&names.length&&Math.random()*100<S.showCard&&(L<4||Math.random()<1/3);const who=names[Math.floor(Math.random()*names.length)];
+  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div class="showWrap"><button id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(who)}!<small id="showHint">${L===1?'Tap to hear it again':''}</small></p></button><div class="showLog"><span>Grown-up:</span><button class="sm" id="shSelf">She said it herself</button><button class="sm" id="shHelp">Needed help</button></div></div>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':nextUp?'<button class="pill" id="doneOk">Make my next sticker</button><button class="link" id="doneHome">Go home</button>':'<button class="pill" id="doneOk">Done</button>');
   if(card)logEvent('show_card',{buttonId:b.id});
   go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(async()=>{const vp=playBlob(r.blob,'r'+r.id);
       const linked=songFor(b)&&S.snippets!==false;let sur=null;if(!card){if(linked)sur=songFor(b);else if((S.surprise||0)>0&&Math.random()*100<S.surprise){await loadSongs();const L2=songs.filter(x=>x.on&&!x.broken);if(L2.length){const pick=L2[Math.floor(Math.random()*L2.length)];const k=SONG_KEYS.find(z=>z[1]===pick.vid);sur={vid:pick.vid,start:k?k[2]:30}}}}
       if(sur)playSnip(b,vp,linked?null:sur);
       await vp;if(card&&L<=2&&$('done').classList.contains('on')){await new Promise(z=>setTimeout(z,400));speak('Go show '+who+'!')}},250)},450);
   const sc=$('showCard');if(sc){let ready=L===1;if(!ready)setTimeout(()=>{ready=true;const h=$('showHint');if(h)h.textContent='Tap to hear it again'},5000);$('shSelf').onclick=()=>showTap('unprompted',b);$('shHelp').onclick=()=>showTap('prompted',b);}if(sc)sc.onclick=()=>{if(!sc._ok&&!(L===1||($('showHint')&&$('showHint').textContent)))return;logEvent('show_card_play',{buttonId:b.id});try{speechSynthesis.cancel()}catch(e){}comeAlive(sc);setTimeout(()=>playBlob(r.blob,'r'+r.id),250)};
-  $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};$('doneOk').onclick=toHome;const st=$('songTime');if(st)st.onclick=async()=>{await loadSongs();const L=songs.filter(x=>x.on&&!x.broken);if(!L.length){toHome();return}logEvent('song_reward');await toHome();playSong(L[Math.floor(Math.random()*L.length)].vid,Math.min(S.songMax||90,60))}};
+  $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};if(nextUp){$('doneOk').onclick=()=>{$('plus').onclick()};$('doneHome').onclick=toHome}else $('doneOk').onclick=toHome;const st=$('songTime');if(st)st.onclick=async()=>{await loadSongs();const L=songs.filter(x=>x.on&&!x.broken);if(!L.length){toHome();return}logEvent('song_reward');await toHome();playSong(L[Math.floor(Math.random()*L.length)].vid,Math.min(S.songMax||90,60))}};
 
 /* ============ parent lock ============ */
 let lockT=0,lockRaf=0;const ring=$('lockring');
@@ -923,7 +966,9 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Move from singing to speaking</label>${seg('singFade',[['true','On'],['false','Off']])}<p class="note">On: after every ${S.singFadeN} sung attempts, the tune gets shorter, until it is just the spoken word. Now at ${['spoken','last 2 notes','last 4 notes','full tune'][singLevel()]||'full tune'}${S.sing?'':' (when on)'}.</p></div>
    <div class="field"><label>Shorten the tune after this many sung attempts</label>${seg('singFadeN',[[5,'5'],[10,'10'],[20,'20'],[40,'40']])}</div>
    <div class="field"><label>Songs button on the home screen</label>${seg('songsCorner',[['true','Show'],['false','Hide']])}</div>
-   <div class="field"><label>Spoken "Your turn, tap the red button"</label>${seg('tapPrompt',[[true,'On'],[false,'Off']])}<p class="note">Said once after the voice reads the name. Fades out with the speaking face.</p></div>
+   <div class="field"><label>Saying the name</label>${seg('sayMode',[['voice','Her voice moves her on'],['buttons','Record and stop buttons']])}<p class="note">Her voice moves her on: after the voice reads the name, the microphone turns on by itself. When she says something (any sound for about a third of a second), it stops on its own, plays it back and shows "Make my next sticker". No buttons to rush through. If she's quiet for 10 seconds the name is read once more. To skip, a grown-up presses and holds the top-right corner for 2 seconds; the sticker goes to "Waiting for my voice".</p></div>
+   <div class="field"><label>How loud counts as talking</label>${seg('hearLvl',[['low','Very quiet'],['mid','Quiet'],['high','Normal']])}<p class="note">Very quiet picks up whispers and mumbles but also more background noise.</p></div>
+   <div class="field"><label>Spoken "Your turn, tap the red button" (buttons mode)</label>${seg('tapPrompt',[[true,'On'],[false,'Off']])}<p class="note">Said once after the voice reads the name. Fades out with the speaking face.</p></div>
    <div class="field"><label>"Your turn" speaking face</label>${seg('cueMode',[['auto','Fade out'],['on','Always'],['off','Off']])}<p class="note">In steps: the word lights up letter by letter while the voice reads it, then the red button bounces with a pointing hand, then once she taps it a little face pops up and moves its mouth and sound waves with her voice. Fade out: full size at first, smaller and calmer after 5 unprompted attempts, gone after 15.</p></div>
    <div class="field"><label>Sparkles and chime when she taps a sticker</label>${seg('alive',[['true','On'],['false','Off']])}</div>
    <div class="field"><label>Keep the microphone ready</label>${seg('keepMic',[['true','On'],['false','Off']])}<p class="note">On: the iPad asks for the microphone once each time the app is opened. Turn it off only if the computer voice goes quiet after a recording.</p></div>
