@@ -138,6 +138,32 @@ input.tx,select.tx{font:inherit;font-size:16px;min-height:48px;padding:0 14px;bo
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;font-size:16px;z-index:40;display:none;max-width:90vw;text-align:center}
 .toast.on{display:block}
 textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+
+.nav{min-height:56px;padding:0 18px;border-radius:999px;font-size:20px;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--line)}
+.steps{display:flex;gap:10px}.steps i{width:14px;height:14px;border-radius:50%;background:var(--line)}.steps i.on{background:var(--acc)}.steps i.done{background:var(--acc);opacity:.4}
+.sub{font-size:26px;font-weight:700;margin:0}
+.namewrap{position:relative;width:min(640px,100%)}
+.namewrap input{width:100%}
+#nameClr{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;background:var(--bg);color:var(--soft);font-size:22px}
+#crop{position:relative;width:min(52vh,80vw);aspect-ratio:1;border-radius:28px;overflow:hidden;background:var(--card);touch-action:none;border:3px solid var(--line)}
+#crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none;display:none}
+#cropHint{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:20px;text-align:center;padding:20px;pointer-events:none}
+.zoomrow{display:flex;align-items:center;gap:14px;width:min(52vh,80vw);font-size:28px;color:var(--soft)}
+.zoomrow input{flex:1;height:44px;accent-color:var(--acc)}
+.ctrls{display:flex;gap:28px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.cb{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:18px;font-weight:700;color:var(--ink);min-width:110px}
+.cb .c{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:3px solid var(--line)}
+.cb svg{width:46px;height:46px}
+.cb.rec .c{background:#dc2626;border-color:#dc2626}
+.cb.stop .c{background:#dc2626;border-color:#dc2626;animation:pulse 1.2s infinite}
+.cb.keep .c{background:var(--acc);border-color:var(--acc)}
+.cb:disabled{opacity:.35}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}100%{box-shadow:0 0 0 26px rgba(220,38,38,0)}}
+#ring{position:absolute;inset:4%;border-radius:50%;border:6px solid #dc2626;opacity:0;pointer-events:none}
+#stage.live #ring{opacity:1;animation:pulse 1.2s infinite}
+#recTag{display:inline-flex;align-items:center;gap:10px;background:#dc2626;color:#fff;border-radius:999px;padding:6px 18px;font-weight:700;font-size:20px}
+#recTag i{width:12px;height:12px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -156,19 +182,21 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
 
 <!-- NAME -->
 <section class="screen" id="name">
-  <div class="top"><button class="link" data-go="home">Back</button><span></span></div>
+  <div class="top"><button class="nav" data-back>&#8249; Back</button><div class="steps"><i class="on"></i><i></i><i></i></div><button class="nav" data-cancel>&#10005; Cancel</button></div>
   <div class="center">
     <p class="big">What is it?</p>
-    <input id="nameIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" maxlength="40" aria-label="Name">
-    <button class="pill" id="nameNext" disabled>Next</button>
+    <div class="namewrap"><input id="nameIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" maxlength="40" aria-label="Name"><button id="nameClr" aria-label="Clear" hidden>&#10005;</button></div>
+    <button class="pill" id="nameNext" disabled>Next &#8250;</button>
   </div>
 </section>
 
 <!-- PHOTO -->
 <section class="screen" id="photo">
-  <div class="top"><button class="link" data-go="name">Back</button><span></span></div>
-  <div class="center">
-    <img id="shot" alt="">
+  <div class="top"><button class="nav" data-back>&#8249; Back</button><div class="steps"><i class="done"></i><i class="on"></i><i></i></div><button class="nav" data-cancel>&#10005; Cancel</button></div>
+  <div class="center" style="gap:20px">
+    <p class="sub" id="photoTitle"></p>
+    <div id="crop"><img id="cropImg" alt=""><div id="cropHint"></div></div>
+    <div class="zoomrow" id="zoomRow" hidden><span>&#8722;</span><input type="range" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span>+</span><button class="sm" id="rot" aria-label="Rotate">&#8635; Turn</button></div>
     <div class="row" id="photoBtns"></div>
   </div>
   <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
@@ -176,12 +204,13 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
 
 <!-- SAY -->
 <section class="screen" id="say">
-  <div class="top"><span></span><span></span></div>
-  <div class="center" style="gap:18px">
-    <div id="stage"><img id="sticker" alt=""></div>
+  <div class="top"><button class="nav" data-back>&#8249; Back</button><div class="steps" id="saySteps"><i class="done"></i><i class="done"></i><i class="on"></i></div><button class="nav" data-cancel id="sayCancel">&#10005; Cancel</button></div>
+  <div class="center" style="gap:16px">
+    <div id="stage"><div id="ring"></div><img id="sticker" alt=""></div>
     <p id="sayWord"></p>
     <div id="sayHint"></div>
-    <div class="row" id="sayBtns"></div>
+    <div class="ctrls" id="sayBtns"></div>
+    <div id="sayLater"></div>
   </div>
   <input type="file" id="recIn" accept="video/*,audio/*" capture="user" hidden>
 </section>
@@ -263,7 +292,17 @@ let player=new Audio();player.playsInline=true;
 const playBlob=(blob,key)=>new Promise(res=>{try{player.pause();player.src=url(key||uid(),blob);player.onended=player.onerror=()=>res();const p=player.play();if(p)p.catch(()=>res())}catch(e){res()}});
 let voices=[];const loadVoices=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-const speak=text=>new Promise(res=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=S.rate;const v=voices.find(v=>v.name===S.voice)||voices.find(v=>/en(-|_)US/.test(v.lang)&&/Samantha|Ava|Allison|Google US/.test(v.name))||voices.find(v=>/^en/.test(v.lang));if(v)u.voice=v;let ok=false;u.onend=u.onerror=()=>{if(!ok){ok=true;res()}};setTimeout(()=>{if(!ok){ok=true;res()}},4000+text.length*150);speechSynthesis.speak(u)}catch(e){res()}});
+let utt=null,unlocked=false;
+const unlock=()=>{if(unlocked)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}try{player.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';const p=player.play();if(p)p.catch(()=>{})}catch(e){}};
+document.addEventListener('pointerdown',unlock,{passive:true});document.addEventListener('touchend',unlock,{passive:true});
+const pickVoice=()=>{if(!voices.length)loadVoices();return voices.find(v=>v.name===S.voice)||voices.find(v=>/en(-|_)US/.test(v.lang)&&v.localService!==false&&/Samantha|Ava|Allison|Google US/.test(v.name))||voices.find(v=>/^en(-|_)US/.test(v.lang)&&v.localService!==false)||voices.find(v=>/^en(-|_)US/.test(v.lang))||voices.find(v=>/^en/.test(v.lang))};
+const speak=text=>new Promise(res=>{if(!('speechSynthesis' in window)){toast('This browser has no computer voice.');return res()}
+  try{const ss=speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();if(ss.paused)ss.resume();
+   utt=new SpeechSynthesisUtterance(text);utt.rate=S.rate;utt.volume=1;utt.lang='en-US';const v=pickVoice();if(v){utt.voice=v;utt.lang=v.lang}
+   let ok=false,started=false;const fin=()=>{if(!ok){ok=true;res()}};utt.onstart=()=>{started=true;window._ttsLast='started'};utt.onend=fin;utt.onerror=e=>{window._ttsLast='error: '+(e.error||'unknown');fin()};
+   ss.speak(utt);
+   setTimeout(()=>{if(!started&&!ss.speaking&&!ok){toast('No sound? Check that the iPad is not on silent (bell icon in Control Center), then tap Hear it again.');fin()}},1800);
+   setTimeout(fin,5000+text.length*150)}catch(e){res()}});
 const modelKey=n=>'m:'+n.trim().toLowerCase();
 const playModel=async name=>{const m=await get('models',modelKey(name));if(m&&m.blob)return playBlob(m.blob,'model'+m.id+m.t);return speak(name)};
 const recMime=()=>{if(!window.MediaRecorder)return'';for(const t of['audio/mp4','audio/webm;codecs=opus','audio/webm'])try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return''};
@@ -290,64 +329,110 @@ $('grid').addEventListener('click',async e=>{const t=e.target.closest('.tile');i
   if(!b.voiced){startSay(b,{});return}
   t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce');const r=await get('recs',b.recId);logEvent('replay',{buttonId:b.id});if(r)playBlob(r.blob,'r'+r.id)});
 $('plus').onclick=()=>{const o=outlines();if(S.gate==='nudge'&&o.length>=S.nudgeN){openNudge(o);return}if(S.gate==='gate'&&o.length){openNudge(o);return}
-  draft={id:uid(),name:'',photo:null};$('nameIn').value='';$('nameNext').disabled=true;go('name');setTimeout(()=>$('nameIn').focus(),60)};
+  newDraft()};
 const openNudge=o=>{logEvent('nudge_shown');$('nudgeList').innerHTML=o.slice(0,12).map(b=>`<button class="tile quiet" data-id="${esc(b.id)}"><img src="${url('p'+b.id,b.photo)}" alt=""><b>${esc(b.name)}</b></button>`).join('');$('nudge').classList.add('on')};
 $('nudgeList').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;$('nudge').classList.remove('on');const b=buttons.find(x=>x.id===t.dataset.id);if(b)startSay(b,{})};
 $('nudgeClose').onclick=()=>$('nudge').classList.remove('on');
 
 /* ============ name + photo ============ */
 let draft=null;
-$('nameIn').oninput=()=>{$('nameNext').disabled=!$('nameIn').value.trim()};
+const ICON={
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+ rec:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#fff"/></svg>',
+ stop:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
+ redo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:28px;height:28px;vertical-align:-6px;margin-right:8px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'};
+const cb=(id,cls,icon,label)=>`<button class="cb ${cls}" id="${id}"><span class="c">${icon}</span>${label}</button>`;
+
+const newDraft=()=>{draft={id:uid(),name:'',src:null,photo:null,fresh:true};$('nameIn').value='';nameState();go('name');setTimeout(()=>$('nameIn').focus(),80)};
+const nameState=()=>{const v=$('nameIn').value.trim();$('nameNext').disabled=!v;$('nameClr').hidden=!$('nameIn').value};
+$('nameIn').oninput=nameState;
+$('nameClr').onclick=()=>{$('nameIn').value='';nameState();$('nameIn').focus()};
 $('nameIn').onkeydown=e=>{if(e.key==='Enter'&&$('nameIn').value.trim())$('nameNext').click()};
-$('nameNext').onclick=()=>{draft.name=$('nameIn').value.trim().replace(/\s+/g,' ');$('nameIn').blur();draft.photo=null;renderPhoto();go('photo')};
-const renderPhoto=()=>{const has=!!draft.photo;$('shot').src=has?url('d'+draft.id+draft.v,draft.photo):'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="none"/><circle cx="50" cy="48" r="16" fill="none" stroke="#9aa5b4" stroke-width="4"/><rect x="22" y="30" width="56" height="40" rx="8" fill="none" stroke="#9aa5b4" stroke-width="4"/></svg>');
-  $('photoBtns').innerHTML=has?'<button class="pill ghost" id="retake">Retake</button><button class="pill" id="usePh">Use</button>':'<button class="pill" id="snap">Take picture</button>';
-  const sn=$('snap'),rt=$('retake'),us=$('usePh');if(sn)sn.onclick=()=>$('camIn').click();if(rt)rt.onclick=()=>$('camIn').click();if(us)us.onclick=useDraft};
-$('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;draft.photo=await shrink(f);draft.v=uid();renderPhoto()};
-const shrink=file=>new Promise(res=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const m=640,s=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=m;const x=c.getContext('2d');x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,m,m);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),'image/jpeg',0.82)};img.onerror=()=>res(file);img.src=u});
-const useDraft=async()=>{const b={id:draft.id,name:draft.name,photo:draft.photo,createdAt:Date.now(),voiced:false,recId:null};await put('buttons',b);await loadButtons();logEvent('create',{buttonId:b.id});startSay(b,{fresh:true})};
+$('nameNext').onclick=()=>{draft.name=$('nameIn').value.trim().replace(/\s+/g,' ');$('nameIn').blur();go('photo');renderPhoto()};
+
+const cancelDraft=async()=>{if(cur&&cur.phase==='rec')return;const has=draft&&(draft.name||draft.src||$('nameIn').value.trim());
+  if(has&&!await ask('Throw this one away?','This button will not be saved.'))return;stopMic();draft=null;cur=null;toHome()};
+document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=cancelDraft);
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const sc=b.closest('.screen').id;
+  if(sc==='name'){cancelDraft();return}
+  if(sc==='photo'){go('name');$('nameIn').value=draft.name;nameState();return}
+  if(sc==='say'){if(cur&&cur.phase==='rec')return;try{speechSynthesis.cancel()}catch(e){}stopMic();if(cur&&cur.b.fresh){go('photo');renderPhoto()}else{cur=null;toHome()}}});
+
+/* crop */
+const CR={cv:null,w:0,h:0,z:1,tx:0,ty:0,base:1,F:0};
+const loadSrc=file=>new Promise(res=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c)};img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u});
+const setSrc=cv=>{CR.cv=cv;CR.w=cv.width;CR.h=cv.height;CR.z=1;$('zoom').value=1;cv.toBlob(b=>{$('cropImg').src=URL.createObjectURL(b);$('cropImg').style.display='block';layoutCrop(true)},'image/jpeg',0.9)};
+const layoutCrop=center=>{const F=$('crop').clientWidth;if(!F||!CR.cv)return;CR.F=F;CR.base=F/Math.min(CR.w,CR.h);const s=CR.base*CR.z;
+  if(center){CR.tx=(F-CR.w*s)/2;CR.ty=(F-CR.h*s)/2}
+  CR.tx=Math.min(0,Math.max(F-CR.w*s,CR.tx));CR.ty=Math.min(0,Math.max(F-CR.h*s,CR.ty));
+  const im=$('cropImg');im.style.width=CR.w+'px';im.style.height=CR.h+'px';im.style.transform=`translate(${CR.tx}px,${CR.ty}px) scale(${s})`};
+const zoomTo=(z,cx,cy)=>{const F=CR.F,s0=CR.base*CR.z;z=Math.min(4,Math.max(1,z));const s1=CR.base*z;cx??=F/2;cy??=F/2;CR.tx=cx-(cx-CR.tx)*s1/s0;CR.ty=cy-(cy-CR.ty)*s1/s0;CR.z=z;$('zoom').value=z;layoutCrop()};
+$('zoom').oninput=e=>zoomTo(+e.target.value);
+$('rot').onclick=()=>{if(!CR.cv)return;const c=document.createElement('canvas');c.width=CR.h;c.height=CR.w;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(CR.cv,0,0);setSrc(c)};
+const ptrs=new Map();let pinch=null;
+$('crop').addEventListener('pointerdown',e=>{if(!CR.cv)return;$('crop').setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:CR.z}}});
+$('crop').addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const r=$('crop').getBoundingClientRect();
+  if(ptrs.size===1){CR.tx+=e.clientX-p.x;CR.ty+=e.clientY-p.y;layoutCrop()}
+  p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomTo(pinch.z*d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}});
+['pointerup','pointercancel'].forEach(ev=>$('crop').addEventListener(ev,e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null}));
+$('crop').addEventListener('wheel',e=>{if(!CR.cv)return;e.preventDefault();const r=$('crop').getBoundingClientRect();zoomTo(CR.z*(e.deltaY<0?1.08:0.92),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+window.addEventListener('resize',()=>{if($('photo').classList.contains('on'))layoutCrop()});
+const cropBlob=()=>new Promise(res=>{const m=640,s=CR.base*CR.z,c=document.createElement('canvas');c.width=c.height=m;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,m,m);x.drawImage(CR.cv,-CR.tx/s,-CR.ty/s,CR.F/s,CR.F/s,0,0,m,m);c.toBlob(b=>res(b),'image/jpeg',0.85)});
+
+const renderPhoto=()=>{const has=!!CR.cv&&!!draft.src;$('photoTitle').textContent=has?'Move and zoom to fit':'Take a picture of it';
+  $('cropImg').style.display=has?'block':'none';$('cropHint').textContent=has?'':'No picture yet';$('zoomRow').hidden=!has;
+  $('photoBtns').innerHTML=has?'<button class="pill ghost" id="retake">Retake</button><button class="pill" id="usePh">Use &#8250;</button>':`<button class="pill" id="snap">${ICON.cam}Take picture</button>`;
+  const sn=$('snap'),rt=$('retake'),us=$('usePh');if(sn)sn.onclick=()=>$('camIn').click();if(rt)rt.onclick=()=>$('camIn').click();if(us)us.onclick=useDraft;
+  if(has)requestAnimationFrame(()=>layoutCrop())};
+$('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open. Try again.');return}draft.src=true;renderPhoto();setSrc(cv)};
+const useDraft=async()=>{draft.photo=await cropBlob();draft.photoV=uid();const b={id:draft.id,name:draft.name,photo:draft.photo,fresh:true,voiced:false,recId:null};startSay(b,{fresh:true})};
+const persistDraft=async b=>{if(!b.fresh)return;const rec={id:b.id,name:b.name,photo:b.photo,createdAt:Date.now(),voiced:false,recId:null};await put('buttons',rec);logEvent('create',{buttonId:b.id});delete b.fresh;b.createdAt=rec.createdAt;draft=null};
 
 /* ============ say it ============ */
-let cur=null;
-const unpromptedCount=async()=>(await all('recs')).filter(r=>r.kept&&!r.prompted).length;
-const startSay=async(b,opt)=>{
-  // called from a tap: start the model right away so iOS allows audio
-  stopMic();cur={b,opt,modelHeard:false,t0:0,first:null,peak:0,sum:0,n:0,blob:null,mime:'',tries:0,help:0};
-  $('sticker').src=url('p'+b.id,b.photo);$('sticker').classList.remove('grey');$('sayWord').textContent=b.name;$('sayHint').textContent='';$('sayBtns').innerHTML='';go('say');
-  let modelFirst=S.model==='on';if(S.model==='auto')modelFirst=(await unpromptedCount())<S.fadeN;if(opt.rerecord)modelFirst=false;
-  cur.modelFirst=modelFirst;
-  if(modelFirst){$('sayHint').textContent='Listen';cur.modelHeard=true;await playModel(b.name)}
-  listen()};
-const sayButtons=(phase)=>{const later=S.gate!=='gate'||cur.opt.rerecord||cur.b.voiced;
-  if(phase==='listen')$('sayBtns').innerHTML=`<button class="helpbtn" id="helpB" aria-label="Hear it">Hear it</button>${cur.fallback?'<button class="pill" id="recB">Record</button>':''}<button class="pill ghost" id="stopB" hidden>Done</button>${later?'<button class="link" id="laterB">later</button>':''}`;
-  if(phase==='review')$('sayBtns').innerHTML='<button class="pill ghost" id="againB">Try again</button><button class="pill" id="keepB">Keep</button>';
-  const h=$('helpB');if(h)h.onclick=async()=>{cur.help++;cur.ignore=true;if(cur.first==null)cur.modelHeard=true;logEvent('help',{buttonId:cur.b.id});await playModel(cur.b.name);setTimeout(()=>cur&&(cur.ignore=false),300)};
-  const l=$('laterB');if(l)l.onclick=()=>{logEvent('later',{buttonId:cur.b.id,fresh:!!cur.opt.fresh});stopMic();toHome()};
-  const s=$('stopB');if(s)s.onclick=()=>finishRec();
-  const r=$('recB');if(r)r.onclick=()=>$('recIn').click();
-  const a=$('againB');if(a)a.onclick=()=>{cur.tries++;logEvent('retry',{buttonId:cur.b.id});listen()};
-  const k=$('keepB');if(k)k.onclick=keep};
-const listen=async()=>{Object.assign(cur,{first:null,peak:0,sum:0,n:0,blob:null,ignore:false,stopping:false});cur.fallback=false;
-  try{stream=await getMic()}catch(e){cur.fallback=true}
-  if(cur.fallback){$('sayHint').textContent='Tap Record and say it';sayButtons('listen');cur.t0=performance.now();return}
+let cur=null,unpCount=0;
+const photoUrl=b=>b.fresh?url('d'+b.id+draft.photoV,b.photo):url('p'+b.id,b.photo);
+const startSay=(b,opt)=>{ // must be called straight from a tap so iOS lets the voice play
+  stopMic();let modelFirst=S.model==='on'||(S.model==='auto'&&unpCount<S.fadeN);if(opt.rerecord)modelFirst=false;
+  cur={b,opt,phase:'ready',modelHeard:false,modelFirst,t0:performance.now(),help:0,tries:0};
+  $('sticker').src=photoUrl(b);$('sayWord').textContent=b.name;$('saySteps').style.visibility=b.fresh?'visible':'hidden';$('sayCancel').style.visibility=b.fresh?'visible':'hidden';
+  go('say');sayUI();
+  if(modelFirst)hearIt(true)};
+const hearIt=async auto=>{if(!cur||cur.phase==='rec')return;cur.modelHeard=true;if(!auto){cur.help++;logEvent('help',{buttonId:cur.b.id})}
+  const prev=cur.phase;cur.phase='model';sayUI();await playModel(cur.b.name);if(!cur)return;cur.phase=prev==='review'?'review':'ready';if(cur.phase==='ready')cur.t0=performance.now();sayUI()};
+const sayUI=()=>{const c=cur,ph=c.phase,h=$('sayHint'),B=$('sayBtns'),st=$('stage');st.classList.toggle('live',ph==='rec');
+  if(ph==='ready'||ph==='model'){h.textContent=ph==='model'?'Listen…':'Tap the red button, then say it';
+    B.innerHTML=cb('hearB','',ICON.spk,'Hear it')+cb('recB','rec',ICON.rec,'Record');if(ph==='model'){$('recB').disabled=true;$('hearB').disabled=true}}
+  if(ph==='rec'){h.innerHTML='<span id="recTag"><i></i>Recording <span id="recT">0:00</span></span>';B.innerHTML=cb('stopB','stop',ICON.stop,'Stop')}
+  if(ph==='review'){h.textContent='Is that how you want it?';B.innerHTML=cb('playB','',ICON.play,'Play')+cb('redoB','',ICON.redo,'Redo')+cb('keepB','keep',ICON.ok,'Keep')}
+  const later=ph!=='rec'&&c.b.fresh&&S.gate!=='gate';$('sayLater').innerHTML=later?'<button class="link" id="laterB">Save for later, without my voice</button>':'';
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('hearB',()=>hearIt(false));on('recB',startRec);on('stopB',()=>finishRec());on('playB',()=>{logEvent('replay',{buttonId:c.b.id});playBlob(c.blob,'tmp'+c.key)});
+  on('redoB',()=>{c.tries++;logEvent('retry',{buttonId:c.b.id});startRec()});on('keepB',keep);
+  on('laterB',async()=>{await persistDraft(c.b);logEvent('later',{buttonId:c.b.id,fresh:true});cur=null;toHome()})};
+const startRec=async()=>{const c=cur;try{speechSynthesis.cancel()}catch(e){}player.pause();
+  try{stream=await getMic()}catch(e){if(e&&e.message==='nomic'||e&&e.name==='NotAllowedError'&&!navigator.mediaDevices){}$('recIn').click();if(e&&e.name==='NotAllowedError')toast('The microphone is blocked. Allow it in Settings › Safari › Microphone.');return}
+  Object.assign(c,{phase:'rec',first:null,peak:0,sum:0,n:0,blob:null,stopping:false});sayUI();
   const a=ac();srcNode=a.createMediaStreamSource(stream);analyser=a.createAnalyser();analyser.fftSize=1024;srcNode.connect(analyser);
-  const mt=recMime();chunks=[];rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);cur.mime=rec.mimeType||mt||'audio/mp4';
-  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start();
-  $('sayHint').innerHTML='<span id="micdot"></span>Your turn';sayButtons('listen');
-  cur.t0=performance.now();cur.recStart=cur.t0;let floor=0,fn=0,lastLoud=0;const buf=new Float32Array(analyser.fftSize);const st=$('sticker');
-  const tick=()=>{if(!analyser||!cur)return;analyser.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const r=Math.sqrt(s/buf.length);const now=performance.now();
-    if(now-cur.recStart<350){floor+=r;fn++}else{const fl=fn?floor/fn:0.005;const th=Math.max(fl*3,0.018);
-      const loud=!cur.ignore&&r>th;
-      if(loud){if(cur.first==null){cur.first=now;$('stopB')&&($('stopB').hidden=false)}lastLoud=now;cur.sum+=r;cur.n++;if(r>cur.peak)cur.peak=r}
-      const lv=cur.ignore?0:Math.min(1,Math.max(0,(r-th*0.6)/0.22));st.style.transform=`scale(${1+lv*0.32})`;st.style.boxShadow=`0 0 ${20+lv*90}px ${lv*40}px rgba(var(--glow),${0.15+lv*0.55})`;
-      if(cur.first!=null&&!cur.stopping&&(now-lastLoud>1300||now-cur.first>9000)){finishRec();return}
-      if(cur.first==null&&now-cur.recStart>20000){try{rec.stop()}catch(e){}chunks=[];const m2=recMime();rec=new MediaRecorder(stream,m2?{mimeType:m2}:undefined);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start();cur.recStart=now;floor=0;fn=0}}
+  const mt=recMime();chunks=[];rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);c.mime=rec.mimeType||mt||'audio/mp4';rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start();
+  const rs=performance.now();let floor=0,fn=0,lastLoud=0;const buf=new Float32Array(analyser.fftSize);const sk=$('sticker');
+  const tick=()=>{if(!analyser||cur!==c||c.phase!=='rec')return;analyser.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const r=Math.sqrt(s/buf.length),now=performance.now(),el=now-rs;
+    const t=$('recT');if(t){const sec=Math.floor(el/1000);t.textContent='0:'+String(sec).padStart(2,'0')}
+    if(el<300){floor+=r;fn++}else{const th=Math.max((fn?floor/fn:0.005)*3,0.018);const loud=r>th;
+      if(loud){if(c.first==null)c.first=now;lastLoud=now;c.sum+=r;c.n++;if(r>c.peak)c.peak=r}
+      const lv=Math.min(1,Math.max(0,(r-th*0.6)/0.22));sk.style.transform=`scale(${1+lv*0.32})`;sk.style.boxShadow=`0 0 ${20+lv*90}px ${lv*40}px rgba(var(--glow),${0.15+lv*0.55})`;
+      if(c.first!=null&&now-lastLoud>2000){finishRec();return}
+      if(el>30000){finishRec();return}}
     raf=requestAnimationFrame(tick)};tick()};
-const finishRec=()=>{if(!rec||cur.stopping)return;cur.stopping=true;cancelAnimationFrame(raf);const r=rec;r.onstop=()=>{cur.blob=new Blob(chunks,{type:cur.mime});const lat=cur.first!=null?Math.round(cur.first-cur.t0):null;cur.meta={latency:lat,peak:cur.peak,avg:cur.n?cur.sum/cur.n:0,dur:cur.first!=null?Math.round(performance.now()-cur.first):null};stopMic();review()};try{r.stop()}catch(e){review()}};
-$('recIn').onchange=async()=>{const f=$('recIn').files[0];$('recIn').value='';if(!f)return;cur.blob=f;cur.mime=f.type||'video/quicktime';const an=await analyzeBlob(f);cur.meta={latency:null,peak:an.peak,avg:an.avg,dur:an.dur};review()};
-const review=async()=>{const st=$('sticker');st.style.transform='';st.style.boxShadow='';$('sayHint').textContent='';sayButtons('review');if(cur.blob)await playBlob(cur.blob,'tmp'+uid())};
-const keep=async()=>{const b=cur.b,m=cur.meta||{};const r={id:uid(),buttonId:b.id,word:b.name,blob:cur.blob,mime:cur.mime,createdAt:Date.now(),prompted:!!cur.modelHeard,modelFirst:!!cur.modelFirst,help:cur.help,latency:m.latency,peak:m.peak,avg:m.avg,dur:m.dur,tries:cur.tries,rerecord:!!cur.opt.rerecord,fallback:!!cur.fallback,kept:true};
-  await put('recs',r);b.voiced=true;b.recId=r.id;b.voicedAt=b.voicedAt||Date.now();await put('buttons',b);await loadButtons();showDone(b,r)};
+const finishRec=()=>{const c=cur;if(!rec||!c||c.stopping)return;c.stopping=true;cancelAnimationFrame(raf);const r=rec,end=performance.now();
+  r.onstop=()=>{c.blob=new Blob(chunks,{type:c.mime});c.key=uid();c.meta={latency:c.first!=null?Math.round(c.first-c.t0):null,peak:c.peak,avg:c.n?c.sum/c.n:0,dur:c.first!=null?Math.round(end-c.first):null};stopMic();toReview()};try{r.stop()}catch(e){stopMic();toReview()}};
+$('recIn').onchange=async()=>{const f=$('recIn').files[0];$('recIn').value='';if(!f||!cur)return;cur.blob=f;cur.key=uid();cur.mime=f.type||'video/quicktime';cur.fallback=true;const an=await analyzeBlob(f);cur.meta={latency:null,peak:an.peak,avg:an.avg,dur:an.dur};toReview()};
+const toReview=()=>{const c=cur;if(!c)return;c.phase='review';const sk=$('sticker');sk.style.transform='';sk.style.boxShadow='';sayUI();if(c.blob)setTimeout(()=>playBlob(c.blob,'tmp'+c.key),150)};
+const keep=async()=>{const c=cur,b=c.b,m=c.meta||{};await persistDraft(b);  const r={id:uid(),buttonId:b.id,word:b.name,blob:c.blob,mime:c.mime,createdAt:Date.now(),prompted:!!c.modelHeard,modelFirst:!!c.modelFirst,help:c.help,latency:m.latency,peak:m.peak,avg:m.avg,dur:m.dur,tries:c.tries,rerecord:!!c.opt.rerecord,fallback:!!c.fallback,kept:true};
+  await put('recs',r);if(!r.prompted)unpCount++;const saved=await get('buttons',b.id)||b;saved.voiced=true;saved.recId=r.id;saved.voicedAt=saved.voicedAt||Date.now();await put('buttons',saved);await loadButtons();cur=null;showDone(saved,r)};
 const toHome=async()=>{await loadButtons();renderHome();go('home')};
 
 /* ============ done ============ */
@@ -371,7 +456,7 @@ $('pad').onclick=e=>{const k=e.target.closest('button');if(!k)return;const v=k.d
 $('lockCancel').onclick=()=>$('lock').classList.remove('on');
 
 /* ============ parent area ============ */
-const TABS=[['progress','Progress'],['log','Quick log'],['models','Model voices'],['recs','Recordings'],['settings','Settings'],['export','Export']];
+const TABS=[['progress','Progress'],['log','Quick log'],['models','Buttons & voices'],['recs','Recordings'],['settings','Settings'],['export','Export']];
 let tab='progress';
 const openParent=()=>{go('parent');renderTabs();renderTab()};
 $('pClose').onclick=toHome;
@@ -428,10 +513,11 @@ const tModels=async()=>{const models=await all('models');const has=new Set(model
   const extra=models.filter(m=>!words.some(b=>modelKey(b.name)===m.id));
   $('pBody').innerHTML=`<div class="sec"><h3>Your voice as the model</h3><p class="note">Every word uses the computer voice unless you record your own here. Worth doing for family names, favorite characters and words her therapists are targeting. Not every word.</p>
    <div class="row" style="justify-content:flex-start"><input class="tx" id="mdWord" placeholder="Add a word" style="flex:1" autocomplete="off"><button class="sm acc" id="mdAdd">Record</button></div></div>
-   <div class="sec"><div class="list">${[...words.map(b=>({k:modelKey(b.name),name:b.name,b})),...extra.map(m=>({k:m.id,name:m.word}))].map(w=>`<div class="item">${w.b?`<img src="${url('p'+w.b.id,w.b.photo)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${has.has(w.k)?'Your voice':'Computer voice'}</small></div><button class="sm" data-play="${esc(w.name)}">Play</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo':'Record'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove</button>`:''}</div>`).join('')||'<p class="note">No words yet.</p>'}</div></div>`;
+   <div class="sec"><div class="list">${[...words.map(b=>({k:modelKey(b.name),name:b.name,b})),...extra.map(m=>({k:m.id,name:m.word}))].map(w=>`<div class="item">${w.b?`<img src="${url('p'+w.b.id,w.b.photo)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${has.has(w.k)?'Your voice':'Computer voice'}</small></div><button class="sm" data-play="${esc(w.name)}">Play</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo':'Record'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove voice</button>`:''}${w.b?`<button class="sm red" data-delb="${esc(w.b.id)}">Delete button</button>`:''}</div>`).join('')||'<p class="note">No words yet.</p>'}</div></div>`;
   $('pBody').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playModel(b.dataset.play));
   $('pBody').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>recordModel(b.dataset.rec,b));
   $('pBody').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await del('models',b.dataset.rm);tModels()});
+  $('pBody').querySelectorAll('[data-delb]').forEach(b=>b.onclick=async()=>{const x=buttons.find(y=>y.id===b.dataset.delb);if(!x||!await ask('Delete "'+esc(x.name)+'"?','The button comes off her collection. Her recordings of it stay under Recordings.'))return;await del('buttons',x.id);logEvent('delete',{buttonId:x.id,word:x.name});await loadButtons();tModels()});
   $('mdAdd').onclick=()=>{const w=$('mdWord').value.trim();if(w)recordModel(w,$('mdAdd'))}};
 const recordModel=async(word,btn)=>{if(mrec){mrec.stop();return}let s;try{s=await getMic()}catch(e){toast('The microphone is not available here. Open the app from its own web address to record.');return}
   const mt=recMime(),ch=[];mrec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);mrec.ondataavailable=e=>e.data.size&&ch.push(e.data);
@@ -453,6 +539,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Model voice before she speaks</label>${seg('model',[['auto','Fade out'],['on','Always'],['off','Never']])}<p class="note">Fade out: the model plays first until she has ${S.fadeN} unprompted attempts, then the mic opens first and "Hear it" plays the model only if she taps it.</p></div>
    <div class="field"><label>Fade after this many unprompted attempts</label>${seg('fadeN',[[3,'3'],[5,'5'],[10,'10'],[20,'20']])}</div>
    <div class="field"><label>Computer voice</label><select class="tx" id="voiceSel"><option value="">Automatic</option>${en.map(v=>`<option ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+   <div class="field"><label>Test the computer voice</label><div class="row" style="justify-content:flex-start"><button class="sm acc" id="ttsTest">Say "apple"</button><span class="note" id="ttsDiag"></span></div></div>
    <div class="field"><label>Computer voice speed</label>${seg('rate',[[0.7,'Slow'],[0.85,'Relaxed'],[1,'Normal']])}</div></div>
    <div class="sec"><h3>"Go show" card</h3>
    <div class="field"><label>How often</label>${seg('showCard',[[0,'Never'],[15,'Sometimes'],[25,'Often'],[50,'Half the time']])}</div>
@@ -464,6 +551,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="sec"><h3>About this version</h3><p class="note">Alpha. Everything is saved on this iPad only. Syncing between her iPads is not in this version yet, so use one iPad for now, and export now and then as a backup.</p></div>`;
   $('pBody').querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.s,v=b.dataset.v;S[k]=isNaN(+v)?v:+v;saveSettings();tSettings()});
   $('voiceSel').onchange=e=>{S.voice=e.target.value;saveSettings();speak('apple')};
+  $('ttsTest').onclick=()=>{window._ttsLast='not started';const t0=Date.now();speak('apple').then(()=>{loadVoices();const v=pickVoice();$('ttsDiag').textContent=`${window._ttsLast} · ${voices.length} voices · using ${v?v.name:'default'} · ${((Date.now()-t0)/1000).toFixed(1)}s · ${matchMedia('(display-mode: standalone)').matches?'home screen app':'Safari'}`})};
   $('namesIn').onchange=e=>{S.names=e.target.value;saveSettings();toast('Saved')};
   $('codeSave').onclick=()=>{const c=$('codeIn').value.trim();if(!/^\d{4}$/.test(c)){toast('Use 4 digits');return}S.code=c;saveSettings();$('codeIn').value='';toast('Code changed')};
   $('wipe').onclick=async()=>{if(!await ask('Delete everything?','This removes every button, photo, recording, model voice and log on this iPad. It cannot be undone. Export first if you want a copy.'))return;for(const s of['buttons','recs','events','logs','models'])await clear(s);await loadButtons();toast('Deleted');tSettings()}};
@@ -486,7 +574,7 @@ const tExport=()=>{$('pBody').innerHTML=`<div class="sec"><h3>Export for her SLP
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$('zipMsg').textContent='Saved '+name+' ('+Math.round(blob.size/1024)+' KB). If nothing happened, this preview blocks downloads; use the copy box below.'}catch(e){$('zipMsg').textContent='Could not build the file here. Use the copy box below.'}}};
 
 /* ============ boot ============ */
-(async()=>{await openDB();await loadSettings();await loadButtons();renderHome();
+(async()=>{await openDB();await loadSettings();await loadButtons();renderHome();unpCount=(await all('recs')).filter(r=>r.kept&&!r.prompted).length;
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
 }
