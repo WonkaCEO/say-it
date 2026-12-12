@@ -21,6 +21,7 @@
 :root{--glow:91,75,214}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -46,7 +47,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:620px}
 .act{min-height:150px;border-radius:26px;padding:18px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;font-size:24px;font-weight:700;text-align:left;line-height:1.15}
 .act .ai{width:62px;height:62px;border-radius:50%;display:grid;place-items:center}.act svg{width:34px;height:34px}
-.act.make{background:var(--acc);color:#fff}.act.make .ai{background:rgba(255,255,255,.2)}
+.act.make{background:var(--acc);color:light-dark(#fff,#15121f)}.act.make .ai{background:rgba(255,255,255,.2)}
 .act.listen{background:var(--card);color:var(--ink)}.act.listen .ai{background:var(--peach);color:#c2410c}
 .act.listen.on .ai{background:#c2410c;color:#fff}
 #lockdot{position:absolute;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 8px)}
@@ -72,7 +73,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tile.drop{animation:drop .6s}
 @keyframes bounce{30%{transform:scale(1.08)}60%{transform:scale(.97)}}
 @keyframes drop{0%{transform:translateY(-40px) scale(1.2);opacity:0}70%{transform:translateY(4px) scale(1)}100%{opacity:1}}
-#empty{color:var(--soft);text-align:center;margin-top:12vh;font-size:22px}
+#empty{color:var(--soft);text-align:center;margin:4vh 0;font-size:20px}
 #plus.show{opacity:1;pointer-events:auto}
 #plus{position:fixed;right:calc(env(safe-area-inset-right) + 24px);bottom:calc(env(safe-area-inset-bottom) + 24px);width:84px;height:84px;opacity:0;pointer-events:none;transition:opacity .2s;border-radius:50%;background:var(--acc);color:#fff;font-size:60px;line-height:1;box-shadow:0 6px 20px rgba(0,0,0,.18);display:grid;place-items:center}
 
