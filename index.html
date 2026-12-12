@@ -275,13 +275,14 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 /* "your turn to speak" cue */
 #cue{position:absolute;right:-12%;bottom:-2%;width:46%;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;--lv:0}
 #cue svg{width:100%;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15))}
-#say.cue-ready #cue,#say.cue-rec #cue{opacity:1}
+#say.cue-rec #cue{opacity:1;animation:cuePop .35s ease-out}
+@keyframes cuePop{0%{transform:scale(.4)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
 #say.cue-ready .mouth{animation:talk .55s ease-in-out infinite alternate;transform-origin:44px 64px;transform-box:view-box}
 @keyframes talk{0%{transform:scaleY(.25)}100%{transform:scaleY(1.15)}}
 #say.cue-ready .waves path{animation:wave 1.4s ease-out infinite;opacity:0}
 #say.cue-ready .waves .w2{animation-delay:.2s}#say.cue-ready .waves .w3{animation-delay:.4s}
 @keyframes wave{0%{opacity:0;transform:translateX(-6px)}30%{opacity:1}100%{opacity:0;transform:translateX(6px)}}
-#say.cue-rec .mouth{transform:scaleY(.2);transform-origin:44px 64px;transform-box:view-box}
+#say.cue-rec .mouth{transform:scaleY(calc(.2 + var(--lv)*1.1));transition:transform .08s;transform-origin:44px 64px;transform-box:view-box}
 #say.cue-rec .waves path{opacity:calc(.25 + var(--lv)*.75);stroke:var(--teal)}
 #say.cue-rec .waves .w2{opacity:calc(var(--lv)*1.2)}#say.cue-rec .waves .w3{opacity:calc(var(--lv)*1.6 - .3)}
 #say.cue-soft #cue{width:32%}#say.cue-soft .mouth{animation-duration:1.1s}#say.cue-soft .waves path{animation-duration:2.6s}
@@ -289,7 +290,14 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 #sayWord.karaoke span{animation:kara 2.8s infinite;animation-delay:calc(var(--i)*.12s)}
 #say.cue-soft #sayWord.karaoke span{animation:none}
 @keyframes kara{0%,100%{color:inherit}8%{color:var(--pink)}22%{color:inherit}}
-.cb.rec.pulse .c{animation:pulse 1.6s infinite}
+.cb.rec.pulse{position:relative}
+.cb.rec.pulse .c{animation:pulse 1.3s infinite,recBob 1.3s ease-in-out infinite}
+@keyframes recBob{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.cb.rec.pulse::after{content:'\1F446';position:absolute;left:50%;top:calc(100% - 4px);font-size:52px;line-height:1;transform:translateX(-30%);animation:point 1.3s ease-in-out infinite;pointer-events:none}
+@keyframes point{0%,100%{transform:translate(-30%,10px)}50%{transform:translate(-30%,-8px)}}
+.cb.quiet{opacity:.45;transform:scale(.85)}
+#say.cue-soft .cb.rec.pulse::after{display:none}
+#say.cue-none .cb.rec.pulse .c{animation:none}#say.cue-none .cb.rec.pulse::after{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -483,8 +491,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.25 (Dec 12)';
-const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,surprise:25,cueMode:'auto',showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
+const APP_VERSION='0.26 (Dec 12)';
+const DEF={tapPrompt:true,code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,surprise:25,cueMode:'auto',showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
 const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v};else firstRun=true};
@@ -727,13 +735,13 @@ const startSay=(b,opt)=>{ // must be called straight from a tap so iOS lets the 
   go('say');sayUI();
   if(modelFirst)hearIt(true)};
 const hearIt=async auto=>{if(!cur||cur.phase==='rec')return;cur.modelHeard=true;if(!auto){cur.help++;logEvent('help',{buttonId:cur.b.id})}
-  const prev=cur.phase;cur.phase='model';sayUI();await playModel(cur.b.name);if(!cur)return;cur.phase=prev==='review'?'review':'ready';if(cur.phase==='ready')cur.t0=performance.now();sayUI()};
+  const prev=cur.phase;cur.phase='model';sayUI();await playModel(cur.b.name);if(!cur)return;cur.phase=prev==='review'?'review':'ready';if(cur.phase==='ready')cur.t0=performance.now();sayUI();if(cur.phase==='ready'&&S.tapPrompt&&cueLevel()==='full'&&!cur.prompted){cur.prompted=true;await new Promise(r=>setTimeout(r,450));if(cur&&cur.phase==='ready')speak('Your turn. Tap the red button.')}};
 const cueLevel=()=>S.cueMode==='off'?'none':S.cueMode==='on'?'full':unpCount<5?'full':unpCount<15?'soft':'none';
 const sayUI=()=>{const c=cur,ph=c.phase,h=$('sayHint'),B=$('sayBtns'),st=$('stage');st.classList.toggle('live',ph==='rec');
-  const sy=$('say'),cl=cueLevel();sy.classList.toggle('cue-ready',ph==='ready');sy.classList.toggle('cue-rec',ph==='rec');sy.classList.toggle('cue-soft',cl==='soft');sy.classList.toggle('cue-none',cl==='none');
-  const sw=$('sayWord');if(ph==='ready'&&cl!=='none'){if(!sw.classList.contains('karaoke')){sw.innerHTML=[...c.b.name].map((ch,i)=>`<span style="--i:${i}">${esc(ch)}</span>`).join('');sw.classList.add('karaoke')}}else if(sw.classList.contains('karaoke')){sw.classList.remove('karaoke');sw.textContent=c.b.name}
+  const sy=$('say'),cl=cueLevel();sy.classList.toggle('cue-ready',ph==='ready');sy.classList.toggle('cue-model',ph==='model');sy.classList.toggle('cue-rec',ph==='rec');sy.classList.toggle('cue-soft',cl==='soft');sy.classList.toggle('cue-none',cl==='none');
+  const sw=$('sayWord');if(ph==='model'&&cl!=='none'){if(!sw.classList.contains('karaoke')){sw.innerHTML=[...c.b.name].map((ch,i)=>`<span style="--i:${i}">${esc(ch)}</span>`).join('');sw.classList.add('karaoke')}}else if(sw.classList.contains('karaoke')){sw.classList.remove('karaoke');sw.textContent=c.b.name}
   if(ph==='ready'||ph==='model'){h.textContent=ph==='model'?'Listen…':'Tap the red button, then say the name';
-    B.innerHTML=cb('hearB','',ICON.spk,'Hear it')+cb('recB','rec'+(ph==='ready'?' pulse':''),ICON.rec,'Record');if(ph==='model'){$('recB').disabled=true;$('hearB').disabled=true}}
+    B.innerHTML=cb('hearB',ph==='ready'&&cl!=='none'?'quiet':'',ICON.spk,'Hear it')+cb('recB','rec'+(ph==='ready'?' pulse':''),ICON.rec,'Record');if(ph==='model'){$('recB').disabled=true;$('hearB').disabled=true}}
   if(ph==='rec'){h.innerHTML='<span id="recTag"><i></i>Recording <span id="recT">0:00</span></span>';B.innerHTML=cb('stopB','stop',ICON.stop,'Tap to stop')}
   if(ph==='review'){h.textContent='Is that how you want it?';B.innerHTML=cb('playB','',ICON.play,'Play')+cb('redoB','',ICON.redo,'Redo')+cb('keepB','keep',ICON.ok,'Keep')}
   const later=ph!=='rec'&&c.b.fresh&&S.gate!=='gate';$('sayLater').innerHTML=later?'<button class="link" id="laterB">Save this sticker for later</button>':'';
@@ -915,7 +923,8 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Move from singing to speaking</label>${seg('singFade',[['true','On'],['false','Off']])}<p class="note">On: after every ${S.singFadeN} sung attempts, the tune gets shorter, until it is just the spoken word. Now at ${['spoken','last 2 notes','last 4 notes','full tune'][singLevel()]||'full tune'}${S.sing?'':' (when on)'}.</p></div>
    <div class="field"><label>Shorten the tune after this many sung attempts</label>${seg('singFadeN',[[5,'5'],[10,'10'],[20,'20'],[40,'40']])}</div>
    <div class="field"><label>Songs button on the home screen</label>${seg('songsCorner',[['true','Show'],['false','Hide']])}</div>
-   <div class="field"><label>"Your turn" speaking face</label>${seg('cueMode',[['auto','Fade out'],['on','Always'],['off','Off']])}<p class="note">A small talking face with sound waves next to the sticker, and the word lighting up letter by letter, to show it's her turn to speak. Fade out: full size at first, smaller and calmer after 5 unprompted attempts, gone after 15.</p></div>
+   <div class="field"><label>Spoken "Your turn, tap the red button"</label>${seg('tapPrompt',[[true,'On'],[false,'Off']])}<p class="note">Said once after the voice reads the name. Fades out with the speaking face.</p></div>
+   <div class="field"><label>"Your turn" speaking face</label>${seg('cueMode',[['auto','Fade out'],['on','Always'],['off','Off']])}<p class="note">In steps: the word lights up letter by letter while the voice reads it, then the red button bounces with a pointing hand, then once she taps it a little face pops up and moves its mouth and sound waves with her voice. Fade out: full size at first, smaller and calmer after 5 unprompted attempts, gone after 15.</p></div>
    <div class="field"><label>Sparkles and chime when she taps a sticker</label>${seg('alive',[['true','On'],['false','Off']])}</div>
    <div class="field"><label>Keep the microphone ready</label>${seg('keepMic',[['true','On'],['false','Off']])}<p class="note">On: the iPad asks for the microphone once each time the app is opened. Turn it off only if the computer voice goes quiet after a recording.</p></div>
    <div class="field"><label>Computer voice speed</label>${seg('rate',[[0.7,'Slow'],[0.85,'Relaxed'],[1,'Normal']])}</div></div>
