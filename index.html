@@ -861,7 +861,7 @@ const pull=async()=>{const key='sayit:lastPull:'+sbUser.id;let since=localStorag
   localStorage.setItem(key,max);return changed};
 const reloadState=async()=>{await loadSettings();await loadButtons();recById.clear();(await all('recs')).forEach(r=>recById.set(r.id,r));modelCache.clear();(await all('models')).forEach(m=>modelCache.set(m.id,m));unpCount=[...recById.values()].filter(r=>r.kept&&!r.prompted).length;heroKey='';
   if($('home').classList.contains('on'))renderHome();if($('parent').classList.contains('on')&&tab!=='sync'&&tab!=='settings')renderTab()};
-const syncNow=async()=>{if(!syncOn()||syncBusy||!navigator.onLine)return;if(!await sbInit()||!sbUser)return;if(cur&&cur.phase==='rec'){scheduleSync();return}
+const syncNow=async()=>{if(!syncOn()||!navigator.onLine)return;if(syncBusy){scheduleSync();return}if(!await sbInit()||!sbUser)return;if(cur&&cur.phase==='rec'){scheduleSync();return}
   syncBusy=true;try{await push();const ch=await pull();lastSync=Date.now();syncErr='';if(ch)await reloadState()}catch(e){console.warn('sync',e);syncErr=e.message||String(e)}finally{syncBusy=false}
   if($('parent').classList.contains('on')&&tab==='sync')tSync()};
 const queueAll=async()=>{for(const s of SYNCED)for(const r of await rawAll(s))if(syncable(s,r.id))await rawPut('outbox',{id:s+'|'+r.id,store:s,rid:r.id,op:'put',t:Date.now()})};
