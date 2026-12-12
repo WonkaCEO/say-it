@@ -99,7 +99,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #doneTile{width:min(300px,60vw)}
 #showCard{background:var(--card);border-radius:28px;padding:28px 36px;display:flex;align-items:center;gap:24px;max-width:600px}
 #showCard img{width:120px;height:120px;border-radius:50%;object-fit:cover}
-#showCard p{font-size:34px;font-weight:700;margin:0;line-height:1.15;text-align:left}#showCard p small{display:block;font-size:17px;font-weight:400;color:var(--soft);margin-top:6px}#showCard{border:3px solid var(--pink);font:inherit;color:inherit;cursor:pointer}
+#showCard p{font-size:34px;font-weight:700;margin:0;line-height:1.15;text-align:left}#showCard p small{display:block;font-size:17px;font-weight:400;color:var(--soft);margin-top:6px}#showCard{border:3px solid var(--pink);}
+.showWrap{display:flex;flex-direction:column;align-items:center;gap:10px}.showLog{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;color:var(--soft);font-size:15px}
+#showCard{font:inherit;color:inherit;cursor:pointer}
 
 /* overlays */
 .sheet{position:fixed;inset:0;background:rgba(10,14,20,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
@@ -452,8 +454,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.19 (Dec 12)';
-const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,kidName:'',heroMode:'cartoon'};
+const APP_VERSION='0.20 (Dec 12)';
+const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
 const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v};else firstRun=true};
@@ -713,11 +715,16 @@ const keep=async()=>{const c=cur,b=c.b,m=c.meta||{};await persistDraft(b);  cons
 const toHome=async()=>{await loadButtons();renderHome();go('home')};
 
 /* ============ done ============ */
-const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const card=names.length&&Math.random()*100<S.showCard;const who=names[Math.floor(Math.random()*names.length)];
-  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<button id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(who)}!<small>Tap to hear it again</small></p></button>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':'<button class="pill" id="doneOk">Done</button>');
+const SHOW_LVLS=[['Voice and replay','The app says "Go show Mom!" and the replay button is ready right away.'],['Voice, replay waits','The app says it, but the replay button only appears after 5 seconds, so she has a chance to say it herself first.'],['Picture only','No voice. A silent card with her sticker; replay appears after 5 seconds.'],['Sometimes','Like step 3, but on only about 1 in 3 of the stickers that would get a card.'],['Off','No card. She shares on her own.']];
+const showTap=async(kind,b)=>{await put('logs',{id:uid(),kind,word:b.name,t:Date.now(),phase:S.phase,src:'show'});
+  if(S.showAuto){if(kind==='unprompted'){S.showStreak=(S.showStreak||0)+1;S.showMiss=0;if(S.showStreak>=S.showAutoN&&S.showLvl<5){S.showLvl++;S.showStreak=0;toast('Nice. The Go show card moves to step '+S.showLvl)}}
+    else{S.showMiss=(S.showMiss||0)+1;S.showStreak=0;if(S.showMiss>=2&&S.showLvl>1){S.showLvl--;S.showMiss=0;toast('The Go show card moves back to step '+S.showLvl)}}}
+  await saveSettings();toast(kind==='unprompted'?'Logged: she said it herself':'Logged: needed help')};
+const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const L=S.showLvl||1;const card=L<5&&names.length&&Math.random()*100<S.showCard&&(L<4||Math.random()<1/3);const who=names[Math.floor(Math.random()*names.length)];
+  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div class="showWrap"><button id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(who)}!<small id="showHint">${L===1?'Tap to hear it again':''}</small></p></button><div class="showLog"><span>Grown-up:</span><button class="sm" id="shSelf">She said it herself</button><button class="sm" id="shHelp">Needed help</button></div></div>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':'<button class="pill" id="doneOk">Done</button>');
   if(card)logEvent('show_card',{buttonId:b.id});
-  go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(async()=>{await playBlob(r.blob,'r'+r.id);if(card&&$('done').classList.contains('on')){await new Promise(z=>setTimeout(z,400));speak('Go show '+who+'!')}},250)},450);
-  const sc=$('showCard');if(sc)sc.onclick=()=>{logEvent('show_card_play',{buttonId:b.id});try{speechSynthesis.cancel()}catch(e){}comeAlive(sc);setTimeout(()=>playBlob(r.blob,'r'+r.id),250)};
+  go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(async()=>{await playBlob(r.blob,'r'+r.id);if(card&&L<=2&&$('done').classList.contains('on')){await new Promise(z=>setTimeout(z,400));speak('Go show '+who+'!')}},250)},450);
+  const sc=$('showCard');if(sc){let ready=L===1;if(!ready)setTimeout(()=>{ready=true;const h=$('showHint');if(h)h.textContent='Tap to hear it again'},5000);$('shSelf').onclick=()=>showTap('unprompted',b);$('shHelp').onclick=()=>showTap('prompted',b);}if(sc)sc.onclick=()=>{if(!sc._ok&&!(L===1||($('showHint')&&$('showHint').textContent)))return;logEvent('show_card_play',{buttonId:b.id});try{speechSynthesis.cancel()}catch(e){}comeAlive(sc);setTimeout(()=>playBlob(r.blob,'r'+r.id),250)};
   $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};$('doneOk').onclick=toHome;const st=$('songTime');if(st)st.onclick=async()=>{await loadSongs();const L=songs.filter(x=>x.on&&!x.broken);if(!L.length){toHome();return}logEvent('song_reward');await toHome();playSong(L[Math.floor(Math.random()*L.length)].vid,Math.min(S.songMax||90,60))}};
 
 /* ============ parent lock ============ */
@@ -757,6 +764,7 @@ const tProgress=async()=>{const [recs,evs,logs]=await Promise.all([all('recs'),a
   const rows=[
    ['Real-world words, unprompted','From your quick log. The one that matters most.',rwU.map(a=>a.length),v=>v,'n',rwU],
    ['Real-world words, prompted','From your quick log',rwP.map(a=>a.length),v=>v,'n',rwP],
+   ['Go show: said it herself','Grown-up taps on the Go show card',W.map((w0,i)=>logs.filter(l=>l.src==='show'&&l.kind==='unprompted'&&wi(l.t)===i).length),v=>v,'n'],
    ['Unprompted in the app','Said it before hearing the model',unp.map(a=>a.length),v=>v,'n'],
    ['Sung attempts','Kept recordings made in Sing it mode',kept.map(a=>a.filter(r=>r.sung).length),v=>v,'n'],
    ['Share unprompted','Of recordings kept that week',kept.map((a,i)=>a.length?Math.round(100*unp[i].length/a.length):null),v=>v+'%','p'],
@@ -774,7 +782,9 @@ const tProgress=async()=>{const [recs,evs,logs]=await Promise.all([all('recs'),a
    <div class="kpi"><span>Buttons</span><b>${buttons.length}</b></div>
    <div class="kpi"><span>With her voice</span><b>${buttons.filter(b=>b.voiced).length}</b></div>
    <div class="kpi"><span>Recordings kept</span><b>${totalKept}</b></div>
-   <div class="kpi"><span>Unprompted, all time</span><b>${totalU}</b></div></div>
+   <div class="kpi"><span>Unprompted, all time</span><b>${totalU}</b></div>
+   <div class="kpi"><span>Go show card</span><b>Step ${S.showLvl||1}</b></div>
+   <div class="kpi"><span>Shared on her own (Go show)</span><b>${logs.filter(l=>l.src==='show'&&l.kind==='unprompted').length}</b></div></div>
    <div class="sec"><h3>Last 8 weeks</h3><p class="note">Each bar is one week, Monday to Sunday; the right-hand bar is this week. Grey bars are baseline weeks. ${S.model==='auto'?(fadeLeft?`The model voice will fade after ${fadeLeft} more unprompted attempt${fadeLeft===1?'':'s'}.`:'The model voice has faded: the mic opens first and she can tap "Hear it".'):''}</p>
    ${rows.map(([lab,sub,vals,f])=>{const nums=vals.filter(v=>v!=null);const mx=Math.max(1e-9,...nums);const last=vals[7];return`<div class="metric"><div class="lab">${esc(lab)}${sub?`<small>${esc(sub)}</small>`:''}</div><div class="bars">${vals.map((v,i)=>`<i class="${v==null||v===0?'z':''}${isBase(i)?' base':''}" style="height:${v==null?2:Math.max(3,100*v/mx)}%" title="${fmtDate(W[i])}: ${v==null?'none':esc(f(v))}"></i>`).join('')}</div><div class="val">${last==null?'–':esc(f(last))}</div></div>`}).join('')}
    <div class="wkrow"><span></span><div class="wk">${W.map(w=>`<span>${fmtDate(w)}</span>`).join('')}</div><span></span></div></div>
@@ -854,7 +864,10 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Keep the microphone ready</label>${seg('keepMic',[['true','On'],['false','Off']])}<p class="note">On: the iPad asks for the microphone once each time the app is opened. Turn it off only if the computer voice goes quiet after a recording.</p></div>
    <div class="field"><label>Computer voice speed</label>${seg('rate',[[0.7,'Slow'],[0.85,'Relaxed'],[1,'Normal']])}</div></div>
    <div class="sec"><h3>"Go show" card</h3>
-   <div class="field"><label>How often</label>${seg('showCard',[[0,'Never'],[15,'Sometimes'],[25,'Often'],[50,'Half the time']])}</div>
+   <div class="field"><label>How often</label>${seg('showCard',[[0,'Never'],[15,'Sometimes'],[25,'Often'],[50,'Half the time'],[100,'Every time']])}</div>
+   <div class="field"><label>How much help the card gives</label>${seg('showLvl',SHOW_LVLS.map((l,i)=>[i+1,(i+1)+'. '+l[0]]))}<p class="note">${esc(SHOW_LVLS[(S.showLvl||1)-1][1])}</p></div>
+   <div class="field"><label>Fade it automatically</label>${seg('showAuto',[['false','Off'],['true','On']])}<p class="note">On: after ${S.showAutoN} "She said it herself" taps in a row, the card moves one step less helpful. Two "Needed help" taps in a row move it back one step. Now at step ${S.showLvl||1}${S.showAuto?`, ${S.showStreak||0} of ${S.showAutoN} toward the next`:''}.</p></div>
+   <div class="field"><label>Step up after this many in a row</label>${seg('showAutoN',[[3,'3'],[5,'5'],[8,'8'],[10,'10']])}</div>
    <div class="field"><label>Who to show (comma separated)</label><input class="tx" id="namesIn" value="${esc(S.names)}"></div></div>
    <div class="sec"><h3>Data</h3>
    <div class="field"><label>Logging phase</label>${seg('phase',[['baseline','Baseline'],['app','Using the app']])}<p class="note">Spend one or two weeks on Baseline, logging real-world words before she starts the app, so you have something to compare against.</p></div>
@@ -874,7 +887,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
 const csvCell=v=>{const s=v==null?'':String(v);return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const buildCSVs=async()=>{const [recs,logs,evs]=await Promise.all([all('recs'),all('logs'),all('events')]);
   const r=[['date','time','word','prompted','model_played_first','help_taps','seconds_to_first_sound','peak_loudness_0_100','avg_loudness_0_100','seconds_long','retries','self_rerecord','sung','audio_file']].concat(recs.filter(x=>x.kept).sort((a,b)=>a.createdAt-b.createdAt).map(x=>{const d=new Date(x.createdAt);return[dayKey(x.createdAt),d.toTimeString().slice(0,5),x.word,x.prompted?'yes':'no',x.modelFirst?'yes':'no',x.help,x.latency!=null?(x.latency/1000).toFixed(2):'',x.peak!=null?Math.round(Math.min(100,x.peak/0.5*100)):'',x.avg!=null?Math.round(Math.min(100,x.avg/0.5*100)):'',x.dur!=null?(x.dur/1000).toFixed(2):'',x.tries,x.rerecord?'yes':'no',x.sung?'yes':'no',audioName(x)]}));
-  const l=[['date','time','kind','word','phase']].concat(logs.sort((a,b)=>a.t-b.t).map(x=>[dayKey(x.t),new Date(x.t).toTimeString().slice(0,5),x.kind,x.word||'',x.phase||'']));
+  const l=[['date','time','kind','word','phase','source']].concat(logs.sort((a,b)=>a.t-b.t).map(x=>[dayKey(x.t),new Date(x.t).toTimeString().slice(0,5),x.kind,x.word||'',x.phase||'',x.src==='show'?'go show card':'quick log']));
   const e=[['date','time','event','word']].concat(evs.sort((a,b)=>a.t-b.t).map(x=>{const b=buttons.find(y=>y.id===x.buttonId);return[dayKey(x.t),new Date(x.t).toTimeString().slice(0,5),x.type,b?b.name:'']}));
   const j=a=>a.map(row=>row.map(csvCell).join(',')).join('\n');return{recs,rec:j(r),log:j(l),ev:j(e)}};
 const audioName=x=>`audio/${dayKey(x.createdAt)}_${x.word.replace(/[^\w-]+/g,'_').slice(0,30)}_${x.id}.${extFor(x.mime)}`;
