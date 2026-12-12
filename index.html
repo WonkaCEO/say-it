@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Say it</title>
+<meta name="claude:search" content="A calm iPad app for making picture buttons from stickers: type a name, take a photo, then say the word out loud and hear your own voice back. The sticker grows and glows as you speak. Includes a locked parent area with practice settings, a quick tally log, simple progress charts and an export. Similar to a picture-button speech board.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Say it">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f9,#14161a);--card:light-dark(#ffffff,#1f232a);--ink:light-dark(#1b2330,#e9edf2);--soft:light-dark(#6b7686,#9aa5b4);
+--line:light-dark(#dfe3e9,#333a44);--acc:light-dark(#2563eb,#6d9bff);--accSoft:light-dark(#dbe6ff,#24324f);--warn:light-dark(#b45309,#f59e0b);--glow:light-dark(37,99,235,109,155,255)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 20px);overflow:auto}
+.screen.on{display:flex}
+.big{font-size:clamp(34px,6vw,56px);font-weight:700;line-height:1.05;margin:0}
+.pill{min-height:64px;padding:0 34px;border-radius:999px;font-size:22px;font-weight:700;background:var(--acc);color:#fff}
+.pill.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.pill:disabled{opacity:.35}
+.link{color:var(--soft);font-size:18px;padding:12px 18px;min-height:48px}
+.row{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
+
+/* home */
+#home header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#lockdot{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--line);position:relative}
+#lockdot i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+#lockdot svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#count{color:var(--soft);font-size:16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding-bottom:120px}
+.tile{background:var(--card);border-radius:22px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px;align-items:stretch;box-shadow:0 1px 2px rgba(0,0,0,.06);border:2px solid transparent;transition:transform .15s}
+.tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:var(--bg);display:block;pointer-events:none}
+.tile b{font-size:19px;text-align:center;overflow-wrap:anywhere;line-height:1.2}
+.tile.quiet{background:transparent;border:2px dashed var(--line);box-shadow:none}
+.tile.quiet img{filter:grayscale(1);opacity:.4}
+.tile.quiet b{color:var(--soft)}
+.tile.bounce{animation:bounce .45s}
+.tile.drop{animation:drop .6s}
+@keyframes bounce{30%{transform:scale(1.08)}60%{transform:scale(.97)}}
+@keyframes drop{0%{transform:translateY(-40px) scale(1.2);opacity:0}70%{transform:translateY(4px) scale(1)}100%{opacity:1}}
+#empty{color:var(--soft);text-align:center;margin-top:12vh;font-size:22px}
+#plus{position:fixed;right:calc(env(safe-area-inset-right) + 28px);bottom:calc(env(safe-area-inset-bottom) + 28px);width:96px;height:96px;border-radius:50%;background:var(--acc);color:#fff;font-size:60px;line-height:1;box-shadow:0 6px 20px rgba(0,0,0,.18);display:grid;place-items:center}
+
+/* name */
+#nameIn{font:inherit;font-size:clamp(34px,6vw,54px);text-align:center;width:min(640px,100%);padding:16px 20px;border-radius:20px;border:3px solid var(--line);background:var(--card);color:var(--ink)}
+#nameIn:focus{border-color:var(--acc);outline:0}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:56px}
+
+/* photo */
+#shot{width:min(62vh,82vw);aspect-ratio:1;object-fit:cover;border-radius:28px;background:var(--card)}
+
+/* say */
+#stage{position:relative;width:min(56vh,78vw);aspect-ratio:1;display:grid;place-items:center}
+#sticker{width:78%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:var(--card);transition:transform .08s linear,box-shadow .08s linear;box-shadow:0 0 0 0 rgba(var(--glow),.0)}
+#sticker.grey{filter:grayscale(1);opacity:.55}
+#sayWord{font-size:clamp(40px,7vw,64px);font-weight:700;line-height:1.05;margin:0}
+#sayHint{color:var(--soft);min-height:28px;font-size:19px}
+#micdot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#dc2626;margin-right:8px;vertical-align:1px}
+.helpbtn{width:72px;height:72px;border-radius:50%;background:var(--card);border:2px solid var(--line);font-size:18px;font-weight:700}
+
+/* done */
+#doneTile{width:min(300px,60vw)}
+#showCard{background:var(--card);border-radius:28px;padding:28px 36px;display:flex;align-items:center;gap:24px;max-width:600px}
+#showCard img{width:120px;height:120px;border-radius:50%;object-fit:cover}
+#showCard p{font-size:34px;font-weight:700;margin:0;line-height:1.15;text-align:left}
+
+/* overlays */
+.sheet{position:fixed;inset:0;background:rgba(10,14,20,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.sheet.on{display:flex}
+.box{background:var(--card);border-radius:26px;padding:28px;max-width:640px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.box h2{margin:0;font-size:28px;line-height:1.15}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.pad{display:grid;grid-template-columns:repeat(3,84px);gap:14px;justify-content:center}
+.pad button{height:84px;border-radius:50%;background:var(--bg);font-size:32px;font-weight:700}
+#codeDots{display:flex;gap:16px;justify-content:center}
+#codeDots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--soft)}
+#codeDots i.f{background:var(--ink);border-color:var(--ink)}
+
+/* parent */
+#parent{padding:0;background:var(--bg)}
+#pHead{display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 12px) 20px 12px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+#pHead h1{font-size:22px;margin:0;flex:1}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:73px;z-index:2}
+#tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;color:var(--soft);font-weight:700;font-size:16px}
+#tabs button.on{background:var(--accSoft);color:var(--acc)}
+#pBody{padding:20px;max-width:980px;width:100%;margin:0 auto;-webkit-user-select:text;user-select:text}
+.sec{background:var(--card);border-radius:18px;padding:20px;margin-bottom:16px}
+.sec h3{margin:0 0 6px;font-size:20px}
+.note{color:var(--soft);font-size:15px;margin:4px 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:16px;padding:14px 16px}
+.kpi span{display:block;color:var(--soft);font-size:14px}
+.kpi b{font-size:30px;line-height:1.1}
+.metric{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 80px;gap:12px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.metric:first-of-type{border-top:0}
+.metric .lab{font-size:15px;align-self:center}
+.metric .lab small{display:block;color:var(--soft);font-size:13px}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;height:56px;align-items:end}
+.bars i{display:block;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.bars i.z{background:var(--line)}
+.bars i.base{background:var(--soft)}
+.metric .val{font-size:22px;font-weight:700;text-align:right;align-self:center}
+.wk{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;color:var(--soft);font-size:12px;text-align:center}
+.wkrow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 80px;gap:12px}
+@media(max-width:600px){.metric,.wkrow{grid-template-columns:minmax(0,110px) minmax(0,1fr) 56px}.metric .val{font-size:18px}}
+.logbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.logbtn{min-height:130px;border-radius:20px;font-size:22px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px}
+.logbtn.u{background:var(--acc);color:#fff}.logbtn.p{background:var(--accSoft);color:var(--acc)}
+.logbtn small{font-weight:400;font-size:15px;opacity:.9}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
+.item .t{flex:1}
+.item .t small{display:block;color:var(--soft);font-size:13px}
+.sm{min-height:44px;padding:0 16px;border-radius:12px;background:var(--bg);font-weight:700;font-size:15px;flex:none}
+.sm.acc{background:var(--acc);color:#fff}.sm.red{color:#dc2626}
+.field{display:flex;flex-direction:column;gap:6px;margin:14px 0}
+.field label{font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:48px;padding:0 18px;border-radius:12px;background:var(--bg);font-weight:700;border:2px solid transparent}
+.seg button.on{border-color:var(--acc);color:var(--acc);background:var(--accSoft)}
+input.tx,select.tx{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;font-size:16px;z-index:40;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section class="screen on" id="home">
+  <header>
+    <button id="lockdot" aria-label="Grown-ups: press and hold"><i></i><svg viewBox="0 0 56 56"><circle id="lockring" cx="28" cy="28" r="25" fill="none" stroke="var(--acc)" stroke-width="4" stroke-dasharray="157" stroke-dashoffset="157"/></svg></button>
+    <span id="count"></span>
+  </header>
+  <div id="grid"></div>
+  <div id="empty" hidden>Tap + to make your first sticker button.</div>
+  <button id="plus" aria-label="Make a new button">+</button>
+</section>
+
+<!-- NAME -->
+<section class="screen" id="name">
+  <div class="top"><button class="link" data-go="home">Back</button><span></span></div>
+  <div class="center">
+    <p class="big">What is it?</p>
+    <input id="nameIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" maxlength="40" aria-label="Name">
+    <button class="pill" id="nameNext" disabled>Next</button>
+  </div>
+</section>
+
+<!-- PHOTO -->
+<section class="screen" id="photo">
+  <div class="top"><button class="link" data-go="name">Back</button><span></span></div>
+  <div class="center">
+    <img id="shot" alt="">
+    <div class="row" id="photoBtns"></div>
+  </div>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+</section>
+
+<!-- SAY -->
+<section class="screen" id="say">
+  <div class="top"><span></span><span></span></div>
+  <div class="center" style="gap:18px">
+    <div id="stage"><img id="sticker" alt=""></div>
+    <p id="sayWord"></p>
+    <div id="sayHint"></div>
+    <div class="row" id="sayBtns"></div>
+  </div>
+  <input type="file" id="recIn" accept="video/*,audio/*" capture="user" hidden>
+</section>
+
+<!-- DONE -->
+<section class="screen" id="done">
+  <div class="center" id="doneBox"></div>
+</section>
+
+<!-- PARENT -->
+<section class="screen" id="parent">
+  <div id="pHead"><h1>Grown-ups</h1><button class="sm acc" id="pClose">Back to her stickers</button></div>
+  <nav id="tabs"></nav>
+  <div id="pBody"></div>
+</section>
+
+<!-- sheets -->
+<div class="sheet" id="nudge"><div class="box">
+  <h2>Give one of these a voice first</h2>
+  <div class="choices" id="nudgeList"></div>
+  <button class="link" id="nudgeClose">Not now</button>
+</div></div>
+
+<div class="sheet" id="lock"><div class="box" style="max-width:420px;align-items:center">
+  <h2>Grown-up code</h2>
+  <div id="codeDots"><i></i><i></i><i></i><i></i></div>
+  <div class="pad" id="pad"></div>
+  <div class="note" id="codeHint"></div>
+  <button class="link" id="lockCancel">Cancel</button>
+</div></div>
+
+<div class="sheet" id="confirm"><div class="box">
+  <h2 id="cfTitle"></h2><div id="cfBody" class="note" style="font-size:17px"></div>
+  <div class="row" style="justify-content:flex-end"><button class="sm" id="cfNo">Cancel</button><button class="sm acc" id="cfYes">OK</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ============ storage (IndexedDB, falls back to memory) ============ */
+const DBN='sayit',VER=1,STORES=['buttons','recs','events','logs','models','kv'];
+let idb=null,mem={};STORES.forEach(s=>mem[s]=new Map());
+const openDB=()=>new Promise(res=>{try{const r=indexedDB.open(DBN,VER);r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};r.onsuccess=()=>{idb=r.result;res()};r.onerror=()=>res()}catch(e){res()}});
+const tx=(s,m)=>idb.transaction(s,m).objectStore(s);
+const P=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});
+const put=async(s,o)=>{if(idb){try{await P(tx(s,'readwrite').put(o));return}catch(e){console.warn(e)}}mem[s].set(o.id,o)};
+const all=async s=>{if(idb){try{return await P(tx(s,'readonly').getAll())}catch(e){}}return[...mem[s].values()]};
+const get=async(s,id)=>{if(idb){try{return await P(tx(s,'readonly').get(id))}catch(e){}}return mem[s].get(id)};
+const del=async(s,id)=>{if(idb){try{await P(tx(s,'readwrite').delete(id));return}catch(e){}}mem[s].delete(id)};
+const clear=async s=>{if(idb){try{await P(tx(s,'readwrite').clear());return}catch(e){}}mem[s].clear()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* Sync hook: every write goes through put/del above. A future sync layer
+   (family account + cloud) plugs in here and replays changes to other iPads. */
+
+const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app'};
+let S={...DEF};
+const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v}};
+const saveSettings=()=>put('kv',{id:'settings',v:S});
+const logEvent=(type,extra={})=>put('events',{id:uid(),type,t:Date.now(),...extra});
+
+/* ============ helpers ============ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let urls=new Map();const url=(key,blob)=>{if(!blob)return'';if(!urls.has(key))urls.set(key,URL.createObjectURL(blob));return urls.get(key)};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
+const ask=(title,body)=>new Promise(res=>{$('cfTitle').textContent=title;$('cfBody').innerHTML=body;$('confirm').classList.add('on');const done=v=>{$('confirm').classList.remove('on');$('cfYes').onclick=$('cfNo').onclick=null;res(v)};$('cfYes').onclick=()=>done(true);$('cfNo').onclick=()=>done(false)});
+const go=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='say')stopMic();};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const fmtDT=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+
+/* ============ audio ============ */
+let AC=null;
+const ac=()=>{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume();return AC};
+document.addEventListener('pointerdown',()=>ac(),{passive:true});
+let player=new Audio();player.playsInline=true;
+const playBlob=(blob,key)=>new Promise(res=>{try{player.pause();player.src=url(key||uid(),blob);player.onended=player.onerror=()=>res();const p=player.play();if(p)p.catch(()=>res())}catch(e){res()}});
+let voices=[];const loadVoices=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+const speak=text=>new Promise(res=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=S.rate;const v=voices.find(v=>v.name===S.voice)||voices.find(v=>/en(-|_)US/.test(v.lang)&&/Samantha|Ava|Allison|Google US/.test(v.name))||voices.find(v=>/^en/.test(v.lang));if(v)u.voice=v;let ok=false;u.onend=u.onerror=()=>{if(!ok){ok=true;res()}};setTimeout(()=>{if(!ok){ok=true;res()}},4000+text.length*150);speechSynthesis.speak(u)}catch(e){res()}});
+const modelKey=n=>'m:'+n.trim().toLowerCase();
+const playModel=async name=>{const m=await get('models',modelKey(name));if(m&&m.blob)return playBlob(m.blob,'model'+m.id+m.t);return speak(name)};
+const recMime=()=>{if(!window.MediaRecorder)return'';for(const t of['audio/mp4','audio/webm;codecs=opus','audio/webm'])try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return''};
+const extFor=m=>/mp4|m4a|aac/.test(m)?'m4a':/webm/.test(m)?'webm':/quicktime|mov/.test(m)?'mov':/mpeg/.test(m)?'mp3':/wav/.test(m)?'wav':'bin';
+const analyzeBlob=async blob=>{try{const buf=await blob.arrayBuffer();const a=ac();const ab=await new Promise((r,j)=>a.decodeAudioData(buf,r,j));const d=ab.getChannelData(0);let pk=0,sum=0,n=0,w=Math.floor(ab.sampleRate*0.03);for(let i=0;i<d.length;i+=w){let s=0;for(let k=i;k<Math.min(i+w,d.length);k++)s+=d[k]*d[k];const r=Math.sqrt(s/w);if(r>pk)pk=r;if(r>0.02){sum+=r;n++}}return{peak:pk,avg:n?sum/n:0,dur:Math.round(ab.duration*1000)}}catch(e){return{peak:null,avg:null,dur:null}}};
+
+/* mic session */
+let stream=null,rec=null,chunks=[],raf=0,analyser=null,srcNode=null;
+const stopMic=()=>{cancelAnimationFrame(raf);raf=0;try{rec&&rec.state!=='inactive'&&rec.stop()}catch(e){}rec=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}try{srcNode&&srcNode.disconnect()}catch(e){}srcNode=null;const st=$('sticker');if(st){st.style.transform='';st.style.boxShadow=''}};
+const getMic=async()=>{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('nomic');return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})};
+
+/* ============ state ============ */
+let buttons=[];
+const loadButtons=async()=>{buttons=(await all('buttons')).sort((a,b)=>b.createdAt-a.createdAt)};
+const outlines=()=>buttons.filter(b=>!b.voiced);
+
+/* ============ home ============ */
+const renderHome=()=>{const g=$('grid');$('empty').hidden=buttons.length>0;$('count').textContent=buttons.length?buttons.length+(buttons.length===1?' sticker':' stickers'):'';
+g.innerHTML=buttons.map(b=>`<button class="tile${b.voiced?'':' quiet'}" data-id="${esc(b.id)}" aria-label="${esc(b.name)}"><img src="${url('p'+b.id,b.photo)}" alt=""><b>${esc(b.name)}</b></button>`).join('')};
+let holdT=null,holdStart=0;
+$('grid').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t)return;holdStart=Date.now();clearTimeout(holdT);holdT=setTimeout(()=>{holdT='fired';const b=buttons.find(x=>x.id===t.dataset.id);if(b&&b.voiced){logEvent('rerecord',{buttonId:b.id});startSay(b,{rerecord:true})}},900)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('grid').addEventListener(ev,()=>{if(holdT!=='fired')clearTimeout(holdT)}));
+$('grid').addEventListener('click',async e=>{const t=e.target.closest('.tile');if(!t)return;if(holdT==='fired'){holdT=null;return}const b=buttons.find(x=>x.id===t.dataset.id);if(!b)return;
+  if(!b.voiced){startSay(b,{});return}
+  t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce');const r=await get('recs',b.recId);logEvent('replay',{buttonId:b.id});if(r)playBlob(r.blob,'r'+r.id)});
+$('plus').onclick=()=>{const o=outlines();if(S.gate==='nudge'&&o.length>=S.nudgeN){openNudge(o);return}if(S.gate==='gate'&&o.length){openNudge(o);return}
+  draft={id:uid(),name:'',photo:null};$('nameIn').value='';$('nameNext').disabled=true;go('name');setTimeout(()=>$('nameIn').focus(),60)};
+const openNudge=o=>{logEvent('nudge_shown');$('nudgeList').innerHTML=o.slice(0,12).map(b=>`<button class="tile quiet" data-id="${esc(b.id)}"><img src="${url('p'+b.id,b.photo)}" alt=""><b>${esc(b.name)}</b></button>`).join('');$('nudge').classList.add('on')};
+$('nudgeList').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;$('nudge').classList.remove('on');const b=buttons.find(x=>x.id===t.dataset.id);if(b)startSay(b,{})};
+$('nudgeClose').onclick=()=>$('nudge').classList.remove('on');
+
+/* ============ name + photo ============ */
+let draft=null;
+$('nameIn').oninput=()=>{$('nameNext').disabled=!$('nameIn').value.trim()};
+$('nameIn').onkeydown=e=>{if(e.key==='Enter'&&$('nameIn').value.trim())$('nameNext').click()};
+$('nameNext').onclick=()=>{draft.name=$('nameIn').value.trim().replace(/\s+/g,' ');$('nameIn').blur();draft.photo=null;renderPhoto();go('photo')};
+const renderPhoto=()=>{const has=!!draft.photo;$('shot').src=has?url('d'+draft.id+draft.v,draft.photo):'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="none"/><circle cx="50" cy="48" r="16" fill="none" stroke="#9aa5b4" stroke-width="4"/><rect x="22" y="30" width="56" height="40" rx="8" fill="none" stroke="#9aa5b4" stroke-width="4"/></svg>');
+  $('photoBtns').innerHTML=has?'<button class="pill ghost" id="retake">Retake</button><button class="pill" id="usePh">Use</button>':'<button class="pill" id="snap">Take picture</button>';
+  const sn=$('snap'),rt=$('retake'),us=$('usePh');if(sn)sn.onclick=()=>$('camIn').click();if(rt)rt.onclick=()=>$('camIn').click();if(us)us.onclick=useDraft};
+$('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;draft.photo=await shrink(f);draft.v=uid();renderPhoto()};
+const shrink=file=>new Promise(res=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const m=640,s=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=m;const x=c.getContext('2d');x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,m,m);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),'image/jpeg',0.82)};img.onerror=()=>res(file);img.src=u});
+const useDraft=async()=>{const b={id:draft.id,name:draft.name,photo:draft.photo,createdAt:Date.now(),voiced:false,recId:null};await put('buttons',b);await loadButtons();logEvent('create',{buttonId:b.id});startSay(b,{fresh:true})};
+
+/* ============ say it ============ */
+let cur=null;
+const unpromptedCount=async()=>(await all('recs')).filter(r=>r.kept&&!r.prompted).length;
+const startSay=async(b,opt)=>{
+  // called from a tap: start the model right away so iOS allows audio
+  stopMic();cur={b,opt,modelHeard:false,t0:0,first:null,peak:0,sum:0,n:0,blob:null,mime:'',tries:0,help:0};
+  $('sticker').src=url('p'+b.id,b.photo);$('sticker').classList.remove('grey');$('sayWord').textContent=b.name;$('sayHint').textContent='';$('sayBtns').innerHTML='';go('say');
+  let modelFirst=S.model==='on';if(S.model==='auto')modelFirst=(await unpromptedCount())<S.fadeN;if(opt.rerecord)modelFirst=false;
+  cur.modelFirst=modelFirst;
+  if(modelFirst){$('sayHint').textContent='Listen';cur.modelHeard=true;await playModel(b.name)}
+  listen()};
+const sayButtons=(phase)=>{const later=S.gate!=='gate'||cur.opt.rerecord||cur.b.voiced;
+  if(phase==='listen')$('sayBtns').innerHTML=`<button class="helpbtn" id="helpB" aria-label="Hear it">Hear it</button>${cur.fallback?'<button class="pill" id="recB">Record</button>':''}<button class="pill ghost" id="stopB" hidden>Done</button>${later?'<button class="link" id="laterB">later</button>':''}`;
+  if(phase==='review')$('sayBtns').innerHTML='<button class="pill ghost" id="againB">Try again</button><button class="pill" id="keepB">Keep</button>';
+  const h=$('helpB');if(h)h.onclick=async()=>{cur.help++;cur.ignore=true;if(cur.first==null)cur.modelHeard=true;logEvent('help',{buttonId:cur.b.id});await playModel(cur.b.name);setTimeout(()=>cur&&(cur.ignore=false),300)};
+  const l=$('laterB');if(l)l.onclick=()=>{logEvent('later',{buttonId:cur.b.id,fresh:!!cur.opt.fresh});stopMic();toHome()};
+  const s=$('stopB');if(s)s.onclick=()=>finishRec();
+  const r=$('recB');if(r)r.onclick=()=>$('recIn').click();
+  const a=$('againB');if(a)a.onclick=()=>{cur.tries++;logEvent('retry',{buttonId:cur.b.id});listen()};
+  const k=$('keepB');if(k)k.onclick=keep};
+const listen=async()=>{Object.assign(cur,{first:null,peak:0,sum:0,n:0,blob:null,ignore:false,stopping:false});cur.fallback=false;
+  try{stream=await getMic()}catch(e){cur.fallback=true}
+  if(cur.fallback){$('sayHint').textContent='Tap Record and say it';sayButtons('listen');cur.t0=performance.now();return}
+  const a=ac();srcNode=a.createMediaStreamSource(stream);analyser=a.createAnalyser();analyser.fftSize=1024;srcNode.connect(analyser);
+  const mt=recMime();chunks=[];rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);cur.mime=rec.mimeType||mt||'audio/mp4';
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start();
+  $('sayHint').innerHTML='<span id="micdot"></span>Your turn';sayButtons('listen');
+  cur.t0=performance.now();cur.recStart=cur.t0;let floor=0,fn=0,lastLoud=0;const buf=new Float32Array(analyser.fftSize);const st=$('sticker');
+  const tick=()=>{if(!analyser||!cur)return;analyser.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const r=Math.sqrt(s/buf.length);const now=performance.now();
+    if(now-cur.recStart<350){floor+=r;fn++}else{const fl=fn?floor/fn:0.005;const th=Math.max(fl*3,0.018);
+      const loud=!cur.ignore&&r>th;
+      if(loud){if(cur.first==null){cur.first=now;$('stopB')&&($('stopB').hidden=false)}lastLoud=now;cur.sum+=r;cur.n++;if(r>cur.peak)cur.peak=r}
+      const lv=cur.ignore?0:Math.min(1,Math.max(0,(r-th*0.6)/0.22));st.style.transform=`scale(${1+lv*0.32})`;st.style.boxShadow=`0 0 ${20+lv*90}px ${lv*40}px rgba(var(--glow),${0.15+lv*0.55})`;
+      if(cur.first!=null&&!cur.stopping&&(now-lastLoud>1300||now-cur.first>9000)){finishRec();return}
+      if(cur.first==null&&now-cur.recStart>20000){try{rec.stop()}catch(e){}chunks=[];const m2=recMime();rec=new MediaRecorder(stream,m2?{mimeType:m2}:undefined);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start();cur.recStart=now;floor=0;fn=0}}
+    raf=requestAnimationFrame(tick)};tick()};
+const finishRec=()=>{if(!rec||cur.stopping)return;cur.stopping=true;cancelAnimationFrame(raf);const r=rec;r.onstop=()=>{cur.blob=new Blob(chunks,{type:cur.mime});const lat=cur.first!=null?Math.round(cur.first-cur.t0):null;cur.meta={latency:lat,peak:cur.peak,avg:cur.n?cur.sum/cur.n:0,dur:cur.first!=null?Math.round(performance.now()-cur.first):null};stopMic();review()};try{r.stop()}catch(e){review()}};
+$('recIn').onchange=async()=>{const f=$('recIn').files[0];$('recIn').value='';if(!f)return;cur.blob=f;cur.mime=f.type||'video/quicktime';const an=await analyzeBlob(f);cur.meta={latency:null,peak:an.peak,avg:an.avg,dur:an.dur};review()};
+const review=async()=>{const st=$('sticker');st.style.transform='';st.style.boxShadow='';$('sayHint').textContent='';sayButtons('review');if(cur.blob)await playBlob(cur.blob,'tmp'+uid())};
+const keep=async()=>{const b=cur.b,m=cur.meta||{};const r={id:uid(),buttonId:b.id,word:b.name,blob:cur.blob,mime:cur.mime,createdAt:Date.now(),prompted:!!cur.modelHeard,modelFirst:!!cur.modelFirst,help:cur.help,latency:m.latency,peak:m.peak,avg:m.avg,dur:m.dur,tries:cur.tries,rerecord:!!cur.opt.rerecord,fallback:!!cur.fallback,kept:true};
+  await put('recs',r);b.voiced=true;b.recId=r.id;b.voicedAt=b.voicedAt||Date.now();await put('buttons',b);await loadButtons();showDone(b,r)};
+const toHome=async()=>{await loadButtons();renderHome();go('home')};
+
+/* ============ done ============ */
+const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const card=names.length&&Math.random()*100<S.showCard;
+  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${url('p'+b.id,b.photo)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div id="showCard"><img src="${url('p'+b.id,b.photo)}" alt=""><p>Go show ${esc(names[Math.floor(Math.random()*names.length)])}</p></div>`:'')+'<button class="pill" id="doneOk">Done</button>';
+  if(card)logEvent('show_card',{buttonId:b.id});
+  go('done');setTimeout(()=>playBlob(r.blob,'r'+r.id),450);
+  $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};$('doneOk').onclick=toHome};
+
+/* ============ parent lock ============ */
+let lockT=0,lockRaf=0;const ring=$('lockring');
+const holdBegin=e=>{e.preventDefault();const t0=performance.now();const step=()=>{const p=Math.min(1,(performance.now()-t0)/3000);ring.style.strokeDashoffset=157*(1-p);if(p>=1){holdEnd();openLock();return}lockRaf=requestAnimationFrame(step)};lockRaf=requestAnimationFrame(step)};
+const holdEnd=()=>{cancelAnimationFrame(lockRaf);ring.style.strokeDashoffset=157};
+$('lockdot').addEventListener('pointerdown',holdBegin);['pointerup','pointerleave','pointercancel'].forEach(ev=>$('lockdot').addEventListener(ev,holdEnd));
+$('lockdot').addEventListener('contextmenu',e=>e.preventDefault());
+let code='';const drawDots=()=>{[...$('codeDots').children].forEach((d,i)=>d.classList.toggle('f',i<code.length))};
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}">${k}</button>`).join('');
+const openLock=()=>{code='';drawDots();$('codeHint').textContent=S.code===DEF.code?'First time: the code is 1234. Change it in Settings.':'';$('lock').classList.add('on')};
+$('pad').onclick=e=>{const k=e.target.closest('button');if(!k)return;const v=k.dataset.k;if(v==='⌫')code=code.slice(0,-1);else if(code.length<4)code+=v;drawDots();
+  if(code.length===4){if(code===S.code){$('lock').classList.remove('on');openParent()}else{setTimeout(()=>{code='';drawDots()},250)}}};
+$('lockCancel').onclick=()=>$('lock').classList.remove('on');
+
+/* ============ parent area ============ */
+const TABS=[['progress','Progress'],['log','Quick log'],['models','Model voices'],['recs','Recordings'],['settings','Settings'],['export','Export']];
+let tab='progress';
+const openParent=()=>{go('parent');renderTabs();renderTab()};
+$('pClose').onclick=toHome;
+const renderTabs=()=>{$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderTab()};
+const renderTab=()=>({progress:tProgress,log:tLog,models:tModels,recs:tRecs,settings:tSettings,export:tExport})[tab]();
+
+const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return d.getTime()};
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const tProgress=async()=>{const [recs,evs,logs]=await Promise.all([all('recs'),all('events'),all('logs')]);const nowW=weekStart(Date.now());const W=[...Array(8)].map((_,i)=>nowW-(7-i)*7*864e5);
+  const wi=t=>{const w=weekStart(t);const i=W.indexOf(w);return i};
+  const blank=()=>Array(8).fill(null).map(()=>[]);
+  const made=blank(),kept=blank(),unp=blank(),lat=blank(),pk=blank(),dur=blank(),rep=blank(),rr=blank(),later=blank(),rwU=blank(),rwP=blank();
+  evs.forEach(e=>{const i=wi(e.t);if(i<0)return;if(e.type==='create')made[i].push(e);if(e.type==='replay')rep[i].push(e);if(e.type==='rerecord')rr[i].push(e);if(e.type==='later')later[i].push(e)});
+  recs.filter(r=>r.kept).forEach(r=>{const i=wi(r.createdAt);if(i<0)return;kept[i].push(r);if(!r.prompted)unp[i].push(r);if(r.latency!=null)lat[i].push(r.latency/1000);if(r.peak!=null)pk[i].push(r.peak);if(r.dur!=null)dur[i].push(r.dur/1000)});
+  logs.forEach(l=>{const i=wi(l.t);if(i<0)return;(l.kind==='unprompted'?rwU:rwP)[i].push(l)});
+  const voicedNew=made.map(a=>a.filter(e=>{const b=buttons.find(x=>x.id===e.buttonId);return b&&b.voiced}).length);
+  const rows=[
+   ['Real-world words, unprompted','From your quick log. The one that matters most.',rwU.map(a=>a.length),v=>v,'n',rwU],
+   ['Real-world words, prompted','From your quick log',rwP.map(a=>a.length),v=>v,'n',rwP],
+   ['Unprompted in the app','Said it before hearing the model',unp.map(a=>a.length),v=>v,'n'],
+   ['Share unprompted','Of recordings kept that week',kept.map((a,i)=>a.length?Math.round(100*unp[i].length/a.length):null),v=>v+'%','p'],
+   ['Voicing rate','New buttons that now have her voice',made.map((a,i)=>a.length?Math.round(100*voicedNew[i]/a.length):null),v=>v+'%','p'],
+   ['Time to first sound','Median seconds; lower is faster',lat.map(a=>median(a)),v=>v.toFixed(1)+'s','s'],
+   ['Loudness','Average peak, 0–100. Trend only.',pk.map(a=>a.length?Math.round(Math.min(100,100*a.reduce((x,y)=>x+y,0)/a.length/0.5)):null),v=>v,'n'],
+   ['Length of utterance','Median seconds',dur.map(a=>median(a)),v=>v.toFixed(1)+'s','s'],
+   ['Replays of her own voice','',rep.map(a=>a.length),v=>v,'n'],
+   ['Re-recorded on her own','Press-and-hold on a button',rr.map(a=>a.length),v=>v,'n'],
+   ['Skipped with "later"','',later.map(a=>a.length),v=>v,'n']];
+  const isBase=i=>{const ws=W[i],we=ws+7*864e5;const l=logs.filter(x=>x.t>=ws&&x.t<we);return l.length&&l.every(x=>x.phase==='baseline')};
+  const totalKept=recs.filter(r=>r.kept).length,totalU=recs.filter(r=>r.kept&&!r.prompted).length;
+  const fadeLeft=Math.max(0,S.fadeN-totalU);
+  $('pBody').innerHTML=`<div class="kpis">
+   <div class="kpi"><span>Buttons</span><b>${buttons.length}</b></div>
+   <div class="kpi"><span>With her voice</span><b>${buttons.filter(b=>b.voiced).length}</b></div>
+   <div class="kpi"><span>Recordings kept</span><b>${totalKept}</b></div>
+   <div class="kpi"><span>Unprompted, all time</span><b>${totalU}</b></div></div>
+   <div class="sec"><h3>Last 8 weeks</h3><p class="note">Each bar is one week, Monday to Sunday; the right-hand bar is this week. Grey bars are baseline weeks. ${S.model==='auto'?(fadeLeft?`The model voice will fade after ${fadeLeft} more unprompted attempt${fadeLeft===1?'':'s'}.`:'The model voice has faded: the mic opens first and she can tap "Hear it".'):''}</p>
+   ${rows.map(([lab,sub,vals,f])=>{const nums=vals.filter(v=>v!=null);const mx=Math.max(1e-9,...nums);const last=vals[7];return`<div class="metric"><div class="lab">${esc(lab)}${sub?`<small>${esc(sub)}</small>`:''}</div><div class="bars">${vals.map((v,i)=>`<i class="${v==null||v===0?'z':''}${isBase(i)?' base':''}" style="height:${v==null?2:Math.max(3,100*v/mx)}%" title="${fmtDate(W[i])}: ${v==null?'none':esc(f(v))}"></i>`).join('')}</div><div class="val">${last==null?'–':esc(f(last))}</div></div>`}).join('')}
+   <div class="wkrow"><span></span><div class="wk">${W.map(w=>`<span>${fmtDate(w)}</span>`).join('')}</div><span></span></div></div>
+   <p class="note">This is a simple before-and-after comparison (single-case A-B). It shows a trend, not proof the app caused it. Recordings are the better evidence: her SLP can compare the same word across months under Recordings.</p>`};
+
+const tLog=async()=>{const logs=(await all('logs')).sort((a,b)=>b.t-a.t);const today=dayKey(Date.now());const td=logs.filter(l=>dayKey(l.t)===today);
+  $('pBody').innerHTML=`<div class="sec"><h3>She said a word to a person</h3><p class="note">One tap each time. Words she says to someone, outside the app. Optional: type the word first.</p>
+   <div class="field"><input class="tx" id="lgWord" placeholder="Word (optional)" autocomplete="off"></div>
+   <div class="logbtns"><button class="logbtn u" data-k="unprompted">Unprompted<small>${td.filter(l=>l.kind==='unprompted').length} today</small></button><button class="logbtn p" data-k="prompted">Prompted<small>${td.filter(l=>l.kind==='prompted').length} today</small></button></div>
+   <p class="note" style="margin-top:14px">Now logging as: <b>${S.phase==='baseline'?'Baseline (before the app)':'App phase'}</b>. Change this in Settings.</p></div>
+   <div class="sec"><h3>Recent</h3><div class="list">${logs.slice(0,30).map(l=>`<div class="item"><div class="t">${l.kind==='unprompted'?'Unprompted':'Prompted'}${l.word?': '+esc(l.word):''}<small>${fmtDT(l.t)}${l.phase==='baseline'?' · baseline':''}</small></div><button class="sm red" data-del="${esc(l.id)}">Remove</button></div>`).join('')||'<p class="note">Nothing logged yet.</p>'}</div></div>`;
+  $('pBody').querySelectorAll('.logbtn').forEach(b=>b.onclick=async()=>{await put('logs',{id:uid(),kind:b.dataset.k,word:$('lgWord').value.trim(),t:Date.now(),phase:S.phase});toast('Logged');tLog()});
+  $('pBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await del('logs',b.dataset.del);tLog()})};
+
+let mrec=null;
+const tModels=async()=>{const models=await all('models');const has=new Set(models.map(m=>m.id));const words=[...new Map(buttons.map(b=>[modelKey(b.name),b])).values()];
+  const extra=models.filter(m=>!words.some(b=>modelKey(b.name)===m.id));
+  $('pBody').innerHTML=`<div class="sec"><h3>Your voice as the model</h3><p class="note">Every word uses the computer voice unless you record your own here. Worth doing for family names, favorite characters and words her therapists are targeting. Not every word.</p>
+   <div class="row" style="justify-content:flex-start"><input class="tx" id="mdWord" placeholder="Add a word" style="flex:1" autocomplete="off"><button class="sm acc" id="mdAdd">Record</button></div></div>
+   <div class="sec"><div class="list">${[...words.map(b=>({k:modelKey(b.name),name:b.name,b})),...extra.map(m=>({k:m.id,name:m.word}))].map(w=>`<div class="item">${w.b?`<img src="${url('p'+w.b.id,w.b.photo)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${has.has(w.k)?'Your voice':'Computer voice'}</small></div><button class="sm" data-play="${esc(w.name)}">Play</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo':'Record'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove</button>`:''}</div>`).join('')||'<p class="note">No words yet.</p>'}</div></div>`;
+  $('pBody').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playModel(b.dataset.play));
+  $('pBody').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>recordModel(b.dataset.rec,b));
+  $('pBody').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await del('models',b.dataset.rm);tModels()});
+  $('mdAdd').onclick=()=>{const w=$('mdWord').value.trim();if(w)recordModel(w,$('mdAdd'))}};
+const recordModel=async(word,btn)=>{if(mrec){mrec.stop();return}let s;try{s=await getMic()}catch(e){toast('The microphone is not available here. Open the app from its own web address to record.');return}
+  const mt=recMime(),ch=[];mrec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);mrec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  mrec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());const blob=new Blob(ch,{type:mrec.mimeType||mt});mrec=null;await put('models',{id:modelKey(word),word,blob,mime:blob.type,t:Date.now()});toast('Saved your voice for "'+word+'"');tModels()};
+  mrec.start();btn.textContent='Stop';btn.classList.add('acc');toast('Recording. Say "'+word+'", then tap Stop.')};
+
+const tRecs=async()=>{const recs=(await all('recs')).filter(r=>r.kept).sort((a,b)=>b.createdAt-a.createdAt);
+  $('pBody').innerHTML=`<div class="sec"><h3>Every recording she kept</h3><p class="note">Search a word to hear how it has changed over time.</p><input class="tx" id="rq" placeholder="Search a word" style="width:100%" autocomplete="off"></div><div class="sec"><div class="list" id="rl"></div></div>`;
+  const draw=()=>{const q=$('rq').value.trim().toLowerCase();const l=recs.filter(r=>!q||r.word.toLowerCase().includes(q)).slice(0,300);
+   $('rl').innerHTML=l.map(r=>{const b=buttons.find(x=>x.id===r.buttonId);return`<div class="item">${b?`<img src="${url('p'+b.id,b.photo)}" alt="">`:''}<div class="t">${esc(r.word)}<small>${fmtDT(r.createdAt)} · ${r.prompted?'after model':'unprompted'}${r.latency!=null?' · '+(r.latency/1000).toFixed(1)+'s to start':''}${r.rerecord?' · re-recorded':''}</small></div><button class="sm" data-p="${esc(r.id)}">Play</button></div>`}).join('')||'<p class="note">No recordings yet.</p>';
+   $('rl').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const r=recs.find(x=>x.id===b.dataset.p);if(r)playBlob(r.blob,'r'+r.id)})};
+  $('rq').oninput=draw;draw()};
+
+const seg=(key,opts)=>`<div class="seg" data-s="${key}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(S[key])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
+const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
+  $('pBody').innerHTML=`<div class="sec"><h3>Saying it</h3>
+   <div class="field"><label>How firm to be</label>${seg('gate',[['open','Open'],['nudge','Nudge'],['gate','Gate']])}<p class="note">Open: she can always tap "later" and keep making buttons. Nudge: once ${S.nudgeN} buttons are waiting for her voice, she picks one to voice before making a new one. Gate: every button needs a voice attempt; any sound counts.</p></div>
+   <div class="field"><label>Nudge after this many waiting buttons</label>${seg('nudgeN',[[2,'2'],[3,'3'],[4,'4'],[5,'5']])}</div>
+   <div class="field"><label>Model voice before she speaks</label>${seg('model',[['auto','Fade out'],['on','Always'],['off','Never']])}<p class="note">Fade out: the model plays first until she has ${S.fadeN} unprompted attempts, then the mic opens first and "Hear it" plays the model only if she taps it.</p></div>
+   <div class="field"><label>Fade after this many unprompted attempts</label>${seg('fadeN',[[3,'3'],[5,'5'],[10,'10'],[20,'20']])}</div>
+   <div class="field"><label>Computer voice</label><select class="tx" id="voiceSel"><option value="">Automatic</option>${en.map(v=>`<option ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+   <div class="field"><label>Computer voice speed</label>${seg('rate',[[0.7,'Slow'],[0.85,'Relaxed'],[1,'Normal']])}</div></div>
+   <div class="sec"><h3>"Go show" card</h3>
+   <div class="field"><label>How often</label>${seg('showCard',[[0,'Never'],[15,'Sometimes'],[25,'Often'],[50,'Half the time']])}</div>
+   <div class="field"><label>Who to show (comma separated)</label><input class="tx" id="namesIn" value="${esc(S.names)}"></div></div>
+   <div class="sec"><h3>Data</h3>
+   <div class="field"><label>Logging phase</label>${seg('phase',[['baseline','Baseline'],['app','Using the app']])}<p class="note">Spend one or two weeks on Baseline, logging real-world words before she starts the app, so you have something to compare against.</p></div>
+   <div class="field"><label>Grown-up code (4 digits)</label><div class="row" style="justify-content:flex-start"><input class="tx" id="codeIn" inputmode="numeric" maxlength="4" placeholder="New code" style="width:160px"><button class="sm acc" id="codeSave">Save code</button></div></div>
+   <div class="field"><label>Delete everything on this iPad</label><div><button class="sm red" id="wipe">Delete all buttons, recordings and logs</button></div></div></div>
+   <div class="sec"><h3>About this version</h3><p class="note">Alpha. Everything is saved on this iPad only. Syncing between her iPads is not in this version yet, so use one iPad for now, and export now and then as a backup.</p></div>`;
+  $('pBody').querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.s,v=b.dataset.v;S[k]=isNaN(+v)?v:+v;saveSettings();tSettings()});
+  $('voiceSel').onchange=e=>{S.voice=e.target.value;saveSettings();speak('apple')};
+  $('namesIn').onchange=e=>{S.names=e.target.value;saveSettings();toast('Saved')};
+  $('codeSave').onclick=()=>{const c=$('codeIn').value.trim();if(!/^\d{4}$/.test(c)){toast('Use 4 digits');return}S.code=c;saveSettings();$('codeIn').value='';toast('Code changed')};
+  $('wipe').onclick=async()=>{if(!await ask('Delete everything?','This removes every button, photo, recording, model voice and log on this iPad. It cannot be undone. Export first if you want a copy.'))return;for(const s of['buttons','recs','events','logs','models'])await clear(s);await loadButtons();toast('Deleted');tSettings()}};
+
+const csvCell=v=>{const s=v==null?'':String(v);return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const buildCSVs=async()=>{const [recs,logs,evs]=await Promise.all([all('recs'),all('logs'),all('events')]);
+  const r=[['date','time','word','prompted','model_played_first','help_taps','seconds_to_first_sound','peak_loudness_0_100','avg_loudness_0_100','seconds_long','retries','self_rerecord','audio_file']].concat(recs.filter(x=>x.kept).sort((a,b)=>a.createdAt-b.createdAt).map(x=>{const d=new Date(x.createdAt);return[dayKey(x.createdAt),d.toTimeString().slice(0,5),x.word,x.prompted?'yes':'no',x.modelFirst?'yes':'no',x.help,x.latency!=null?(x.latency/1000).toFixed(2):'',x.peak!=null?Math.round(Math.min(100,x.peak/0.5*100)):'',x.avg!=null?Math.round(Math.min(100,x.avg/0.5*100)):'',x.dur!=null?(x.dur/1000).toFixed(2):'',x.tries,x.rerecord?'yes':'no',audioName(x)]}));
+  const l=[['date','time','kind','word','phase']].concat(logs.sort((a,b)=>a.t-b.t).map(x=>[dayKey(x.t),new Date(x.t).toTimeString().slice(0,5),x.kind,x.word||'',x.phase||'']));
+  const e=[['date','time','event','word']].concat(evs.sort((a,b)=>a.t-b.t).map(x=>{const b=buttons.find(y=>y.id===x.buttonId);return[dayKey(x.t),new Date(x.t).toTimeString().slice(0,5),x.type,b?b.name:'']}));
+  const j=a=>a.map(row=>row.map(csvCell).join(',')).join('\n');return{recs,rec:j(r),log:j(l),ev:j(e)}};
+const audioName=x=>`audio/${dayKey(x.createdAt)}_${x.word.replace(/[^\w-]+/g,'_').slice(0,30)}_${x.id}.${extFor(x.mime)}`;
+const loadZip=()=>new Promise((res,rej)=>{if(window.JSZip)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+const tExport=()=>{$('pBody').innerHTML=`<div class="sec"><h3>Export for her SLP or ABA team</h3><p class="note">One zip file with three spreadsheets (recordings, your quick log, and app activity) and every recording as an audio file, named by date and word. Nothing leaves this iPad unless you send it.</p><button class="pill" id="zipB">Make export file</button><p class="note" id="zipMsg"></p></div>
+  <div class="sec"><h3>Or copy the recordings spreadsheet</h3><p class="note">Paste into Numbers, Excel or an email.</p><button class="sm acc" id="cpB">Copy</button><textarea class="tx" id="csvT" readonly></textarea></div>`;
+  buildCSVs().then(c=>{$('csvT').value=c.rec});
+  $('cpB').onclick=async()=>{try{await navigator.clipboard.writeText($('csvT').value);toast('Copied')}catch(e){$('csvT').select();toast('Select all and copy')}};
+  $('zipB').onclick=async()=>{$('zipMsg').textContent='Building…';try{await loadZip();const c=await buildCSVs();const z=new JSZip();z.file('recordings.csv',c.rec);z.file('real_world_log.csv',c.log);z.file('app_activity.csv',c.ev);c.recs.filter(x=>x.kept&&x.blob).forEach(x=>z.file(audioName(x),x.blob));
+    const blob=await z.generateAsync({type:'blob'});const name='say-it-export-'+dayKey(Date.now())+'.zip';const f=new File([blob],name,{type:'application/zip'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});$('zipMsg').textContent='Done.';return}catch(e){}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$('zipMsg').textContent='Saved '+name+' ('+Math.round(blob.size/1024)+' KB). If nothing happened, this preview blocks downloads; use the copy box below.'}catch(e){$('zipMsg').textContent='Could not build the file here. Use the copy box below.'}}};
+
+/* ============ boot ============ */
+(async()=>{await openDB();await loadSettings();await loadButtons();renderHome();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
+}
+</script>
+</body>
+</html>
