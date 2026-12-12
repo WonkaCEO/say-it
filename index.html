@@ -223,6 +223,8 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 #bkBody{flex:1;overflow-y:auto;padding-top:16px}
 .gridx{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding-bottom:24px}
 .tile .star{position:absolute;top:6px;right:8px;color:#f59e0b;font-size:22px;text-shadow:0 1px 2px rgba(0,0,0,.3)}.tile{position:relative}
+#setup{align-items:center;overflow-y:auto}
+.setupbox{background:var(--card);border-radius:28px;padding:32px;max-width:720px;width:100%;margin:auto;display:flex;flex-direction:column;gap:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -274,6 +276,19 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
     <div id="empty" hidden>Your stickers will live here.</div>
   </div>
   <button id="plus" aria-label="Make a new sticker">+</button>
+</section>
+
+<!-- SETUP -->
+<section class="screen" id="setup">
+  <div class="setupbox">
+    <h1 class="big">Set up Say it</h1>
+    <p class="note" style="font-size:18px">A one-time setup for a grown-up. Each step can be changed later in Grown-ups › Settings.</p>
+    <div class="field"><label>1. Her name, for the greeting</label><input class="tx" id="suName" placeholder="Name" autocomplete="off"></div>
+    <div class="field"><label>2. A 4-digit grown-up code</label><input class="tx" id="suCode" inputmode="numeric" maxlength="4" placeholder="4 digits" style="width:180px"><span class="note">To open Grown-ups, press and hold the faint dot in the top-left corner for 3 seconds, then type this code.</span></div>
+    <div class="field"><label>3. Home picture</label><div class="row" style="justify-content:flex-start"><button class="sm acc" id="suPhoto">Choose a photo of her…</button><span class="note" id="suPhotoNote">Or skip to use the cartoon. Photos stay on this iPad.</span></div></div>
+    <div class="field"><label>4. Microphone</label><div class="row" style="justify-content:flex-start"><button class="sm acc" id="suMic">Allow the microphone</button><span class="note" id="suMicNote">The iPad will ask once. Tap Allow.</span></div></div>
+    <button class="pill" id="suGo" style="align-self:flex-start;margin-top:10px">Start</button>
+  </div>
 </section>
 
 <!-- BOOKS -->
@@ -384,7 +399,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
-const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v}};
+let firstRun=false;
+const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v};else firstRun=true};
 const saveSettings=()=>put('kv',{id:'settings',v:S});
 const logEvent=(type,extra={})=>put('events',{id:uid(),type,t:Date.now(),...extra});
 
@@ -548,7 +564,7 @@ $('nameNext').onclick=()=>{draft.name=$('nameIn').value.trim().replace(/\s+/g,' 
 const cancelDraft=async()=>{if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}if(cur&&cur.phase==='rec')return;const has=draft&&(draft.name||draft.src||$('nameIn').value.trim());
   if(has&&!await ask('Throw this one away?','This button will not be saved.'))return;stopMic();draft=null;cur=null;toHome()};
 document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=cancelDraft);
-const heroDone=()=>{cropFor=null;CR.cv=null;go('parent');tab='settings';renderTabs();renderTab()};
+const heroDone=()=>{cropFor=null;CR.cv=null;if(setupPhoto){setupPhoto=false;go('setup');get('kv','hero').then(h=>{if(h&&h.v)$('suPhotoNote').textContent='Photo saved. It will show as a coloring-book drawing.'});return}go('parent');tab='settings';renderTabs();renderTab()};
 const btnPhotoDone=()=>{cropFor=null;photoFor=null;CR.cv=null;if(photoBack==='home'){photoBack='parent';toHome();return}go('parent');tab='models';renderTabs();renderTab()};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const sc=b.closest('.screen').id;if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}
   if(sc==='name'){cancelDraft();return}
@@ -577,7 +593,7 @@ $('crop').addEventListener('wheel',e=>{if(!CR.cv)return;e.preventDefault();const
 window.addEventListener('resize',()=>{if($('photo').classList.contains('on'))layoutCrop()});
 const cropBlob=()=>new Promise(res=>{const m=640,s=CR.base*CR.z,c=document.createElement('canvas');c.width=c.height=m;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,m,m);x.drawImage(CR.cv,-CR.tx/s,-CR.ty/s,CR.F/s,CR.F/s,0,0,m,m);c.toBlob(b=>res(b),'image/jpeg',0.85)});
 
-let cropFor=null,photoFor=null,photoBack='parent';
+let cropFor=null,photoFor=null,photoBack='parent',setupPhoto=false;
 const renderPhoto=()=>{document.querySelector('#photo .steps').style.visibility=cropFor?'hidden':'visible';
   if(cropFor==='btn'){$('photoTitle').textContent='Move and zoom to fit';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
     $('hCancel').onclick=btnPhotoDone;$('hUse').onclick=async()=>{const x=buttons.find(y=>y.id===photoFor);if(x){x.photo=await cropBlob();urls.delete('p'+x.id);await put('buttons',x);logEvent('new_photo',{buttonId:x.id});await loadButtons()}btnPhotoDone()};requestAnimationFrame(()=>layoutCrop());return}
@@ -807,8 +823,13 @@ const tExport=()=>{$('pBody').innerHTML=`<div class="sec"><h3>Export for her SLP
 const photoPicked=async f=>{if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
 $('btnCam').onchange=()=>{const f=$('btnCam').files[0];$('btnCam').value='';photoPicked(f)};
 $('heroIn').onchange=async()=>{const f=$('heroIn').files[0];$('heroIn').value='';if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
+/* first-time setup */
+const openSetup=()=>{$('suName').value=S.kidName||'';go('setup')};
+$('suPhoto').onclick=()=>{setupPhoto=true;$('heroIn').click()};
+$('suMic').onclick=async()=>{try{const st=await getMic();releaseMic(st);$('suMicNote').textContent='Microphone is ready.'}catch(e){$('suMicNote').textContent='The microphone was not allowed. You can allow it later in iPad Settings › Safari › Microphone.'}};
+$('suGo').onclick=async()=>{const c=$('suCode').value.trim();if(c&&!/^\d{4}$/.test(c)){toast('The code needs 4 digits');return}if(c)S.code=c;S.kidName=$('suName').value.trim();await saveSettings();firstRun=false;toHome()};
 /* ============ boot ============ */
-(async()=>{await openDB();try{await migrate()}catch(e){console.warn(e)}await loadSettings();await loadButtons();renderHome();(await all('models')).forEach(m=>modelCache.set(m.id,m));{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();
+(async()=>{await openDB();try{await migrate()}catch(e){console.warn(e)}await loadSettings();await loadButtons();renderHome();(await all('models')).forEach(m=>modelCache.set(m.id,m));{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();if(firstRun&&!buttons.length)openSetup();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
 }
