@@ -172,6 +172,8 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
 .namewrap input{width:100%}
 #nameClr{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;background:var(--bg);color:var(--soft);font-size:22px}
 #crop{position:relative;width:min(52vh,80vw);aspect-ratio:1;border-radius:28px;overflow:hidden;background:var(--card);touch-action:none;border:3px solid var(--line)}
+#camLive{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shutter{width:96px;height:96px;border-radius:50%;background:#fff;border:6px solid var(--acc);box-shadow:0 0 0 4px #fff inset}
 #crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none;display:none}
 #cropHint{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:20px;text-align:center;padding:20px;pointer-events:none}
 .zoomrow{display:flex;align-items:center;gap:14px;width:min(52vh,80vw);font-size:28px;color:var(--soft)}
@@ -360,11 +362,11 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
   <div class="top"><button class="nav" data-back>&#8249; Back</button><div class="steps"><i class="done"></i><i class="on"></i><i></i></div><button class="nav" data-cancel>&#10005; Cancel</button></div>
   <div class="center" style="gap:20px">
     <p class="sub" id="photoTitle"></p>
-    <div id="crop"><img id="cropImg" alt=""><div id="cropHint"></div></div>
+    <div id="crop"><video id="camLive" playsinline muted autoplay hidden></video><img id="cropImg" alt=""><div id="cropHint"></div></div>
     <div class="zoomrow" id="zoomRow" hidden><span>&#8722;</span><input type="range" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span>+</span><button class="sm" id="rot" aria-label="Rotate">&#8635; Turn</button></div>
     <div class="row" id="photoBtns"></div>
   </div>
-  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden><input type="file" id="libIn" accept="image/*" hidden>
 </section>
 
 <!-- SAY -->
@@ -454,8 +456,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.20 (Dec 12)';
-const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
+const APP_VERSION='0.21 (Dec 12)';
+const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
 const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v};else firstRun=true};
@@ -468,7 +470,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let urls=new Map();const url=(key,blob)=>{if(!blob)return'';if(!urls.has(key))urls.set(key,URL.createObjectURL(blob));return urls.get(key)};
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
 const ask=(title,body)=>new Promise(res=>{$('cfTitle').textContent=title;$('cfBody').innerHTML=body;$('confirm').classList.add('on');const done=v=>{$('confirm').classList.remove('on');$('cfYes').onclick=$('cfNo').onclick=null;res(v)};$('cfYes').onclick=()=>done(true);$('cfNo').onclick=()=>done(false)});
-const go=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='say')stopMic();};
+const go=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='say')stopMic();if(id!=='photo'&&typeof stopCam==='function')stopCam();};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
@@ -576,14 +578,14 @@ HB.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t)re
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>HB.addEventListener(ev,()=>{if(holdT!=='fired')clearTimeout(holdT)}));
 HB.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;if(holdT==='fired'){holdT=null;return}const b=buttons.find(x=>x.id===t.dataset.id);if(!b)return;stopAll();
   if(!b.voiced){startSay(b,{});return}
-  const r=recById.get(b.recId);logEvent('replay',{buttonId:b.id});const wait=comeAlive(t);if(!wait){t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce')}if(r){if(wait)setTimeout(()=>playBlob(r.blob,'r'+r.id),wait);else playBlob(r.blob,'r'+r.id)}});};
+  const r=recById.get(b.recId);logEvent('replay',{buttonId:b.id});const wait=comeAlive(t);if(!wait){t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce')}if(r){const voiceP=new Promise(res=>setTimeout(async()=>{await playBlob(r.blob,'r'+r.id);res()},wait||0));if(songFor(b)&&S.snippets!==false)playSnip(b,voiceP)}});};
 wire($('homeBody'));wire($('bkBody'));
 const openMenu=b=>{logEvent('menu',{buttonId:b.id});$('tmImg').src=purl(b);$('tmName').textContent=b.name;
   const main=()=>{$('tmBody').innerHTML=`<button class="pill" id="tmSay">${b.voiced?'Say it again':'Say it'}</button><button class="pill ghost" id="tmRen">Change name</button><button class="pill ghost" id="tmPho">Change photo</button><button class="pill ghost" id="tmFav">${b.fav?'&#9733; Take off favorites':'&#9734; Add to favorites'}</button><button class="link" id="tmX">Cancel</button>`;
     $('tmSay').onclick=()=>{$('tmenu').classList.remove('on');if(b.voiced)logEvent('rerecord',{buttonId:b.id});startSay(b,b.voiced?{rerecord:true}:{})};
     $('tmRen').onclick=()=>{$('tmBody').innerHTML=`<input class="tx" id="tmIn" style="font-size:28px;text-align:center;min-height:64px" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="40"><button class="pill" id="tmSave">Save</button><button class="link" id="tmBack">Cancel</button>`;$('tmIn').value=b.name;$('tmIn').focus();
       $('tmBack').onclick=main;$('tmSave').onclick=async()=>{const v=$('tmIn').value.trim().replace(/\s+/g,' ');if(!v)return;logEvent('rename',{buttonId:b.id,from:b.name,to:v});b.name=v;await put('buttons',b);$('tmenu').classList.remove('on');toHome()}};
-    $('tmPho').onclick=()=>{$('tmenu').classList.remove('on');photoFor=b.id;photoBack='home';$('btnCam').click()};
+    $('tmPho').onclick=()=>{$('tmenu').classList.remove('on');photoFor=b.id;photoBack='home';cropFor='btn';CR.cv=null;go('photo');renderPhoto()};
     $('tmFav').onclick=async()=>{b.fav=!b.fav;logEvent(b.fav?'fav':'unfav',{buttonId:b.id});await put('buttons',b);$('tmenu').classList.remove('on');await loadButtons();renderHome();if($('books').classList.contains('on'))openBooks()};
     $('tmX').onclick=()=>$('tmenu').classList.remove('on')};
   main();$('tmenu').classList.add('on')};
@@ -655,16 +657,33 @@ const cropBlob=()=>new Promise(res=>{const m=640,s=CR.base*CR.z,c=document.creat
 
 let cropFor=null,photoFor=null,photoBack='parent',setupPhoto=false;
 const renderPhoto=()=>{document.querySelector('#photo .steps').style.visibility=cropFor?'hidden':'visible';
-  if(cropFor==='btn'){$('photoTitle').textContent='Move and zoom to fit';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
+  if(cropFor==='btn'&&!CR.cv){liveUI('Take a new picture');$('photoBtns').insertAdjacentHTML('afterbegin','<button class="sm" id="hCancel">Cancel</button>');$('hCancel').onclick=()=>{stopCam();btnPhotoDone()};return}
+  if(cropFor==='btn'){stopCam();$('photoTitle').textContent='Move and zoom to fit';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
     $('hCancel').onclick=btnPhotoDone;$('hUse').onclick=async()=>{const x=buttons.find(y=>y.id===photoFor);if(x){x.photo=await cropBlob();urls.delete('p'+x.id);await put('buttons',x);logEvent('new_photo',{buttonId:x.id});await loadButtons()}btnPhotoDone()};requestAnimationFrame(()=>layoutCrop());return}
   if(cropFor==='hero'){$('photoTitle').textContent='Move and zoom to pick the part to show';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
     $('hCancel').onclick=heroDone;$('hUse').onclick=async()=>{const b=await cropBlob();await put('kv',{id:'hero',v:b,t:Date.now()});if(S.heroMode==='cartoon'){S.heroMode='sketch';saveSettings()}heroKey='';heroDone()};requestAnimationFrame(()=>layoutCrop());return}
-  const has=!!CR.cv&&!!draft.src;$('photoTitle').textContent=has?'Move and zoom to fit':'Take a picture of your sticker';
-  $('cropImg').style.display=has?'block':'none';$('cropHint').textContent=has?'':'No picture yet';$('zoomRow').hidden=!has;
-  $('photoBtns').innerHTML=has?'<button class="pill ghost" id="retake">Retake</button><button class="pill" id="usePh">Use &#8250;</button>':`<button class="pill" id="snap">${ICON.cam}Take picture</button>`;
-  const sn=$('snap'),rt=$('retake'),us=$('usePh');if(sn)sn.onclick=()=>$('camIn').click();if(rt)rt.onclick=()=>$('camIn').click();if(us)us.onclick=useDraft;
-  if(has)requestAnimationFrame(()=>layoutCrop())};
-$('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open. Try again.');return}draft.src=true;CR.cv=cv;renderPhoto();setSrc(cv)};
+  const has=!!CR.cv&&!!draft.src;
+  if(!has){liveUI('Take a picture of your sticker');return}
+  stopCam();$('photoTitle').textContent='Move and zoom to fit';
+  $('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;
+  $('photoBtns').innerHTML='<button class="pill ghost" id="retake">Retake</button><button class="pill" id="usePh">Use &#8250;</button>';
+  $('retake').onclick=()=>{draft.src=null;CR.cv=null;renderPhoto()};$('usePh').onclick=useDraft;
+  requestAnimationFrame(()=>layoutCrop())};
+/* live camera inside the crop frame */
+let camStream=null;
+const stopCam=()=>{if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}const v=$('camLive');v.srcObject=null;v.hidden=true};
+const startCam=async()=>{stopCam();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.camFacing||'environment',width:{ideal:1920},height:{ideal:1440}},audio:false});const v=$('camLive');v.srcObject=camStream;v.hidden=false;try{await v.play()}catch(e){}};
+const liveUI=async title=>{$('photoTitle').textContent=title;$('cropImg').style.display='none';$('zoomRow').hidden=true;$('cropHint').textContent='';
+  $('photoBtns').innerHTML='<button class="sm" id="flipB">&#8646; Flip camera</button><button class="shutter" id="shot" aria-label="Take picture"></button><button class="sm" id="libB">Choose a photo</button>';
+  $('libB').onclick=()=>$('libIn').click();$('flipB').onclick=async()=>{S.camFacing=(S.camFacing||'environment')==='environment'?'user':'environment';saveSettings();try{await startCam()}catch(e){}};
+  $('shot').onclick=()=>{const v=$('camLive');if(!camStream||!v.videoWidth){$('camIn').click();return}const c=document.createElement('canvas');const k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);const x=c.getContext('2d');
+    if((S.camFacing||'environment')==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);stopCam();gotPhoto(c)};
+  $('camLive').style.transform=(S.camFacing||'environment')==='user'?'scaleX(-1)':'';
+  try{await startCam()}catch(e){stopCam();$('cropHint').textContent='Camera not available. Tap the button to take a picture.';$('photoBtns').innerHTML=`<button class="pill" id="snap">${ICON.cam}Take picture</button><button class="sm" id="libB2">Choose a photo</button>`;$('snap').onclick=()=>$('camIn').click();$('libB2').onclick=()=>$('libIn').click()}};
+const gotPhoto=cv=>{if(cropFor==='btn'){CR.cv=cv;renderPhoto();setSrc(cv);return}draft.src=true;CR.cv=cv;renderPhoto();setSrc(cv)};
+$('libIn').onchange=async()=>{const f=$('libIn').files[0];$('libIn').value='';if(!f)return;const cv=await loadSrc(f);if(cv){stopCam();gotPhoto(cv)}};
+$('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open. Try again.');return}stopCam();gotPhoto(cv)};
 const useDraft=()=>{ // stays synchronous so the model voice is allowed to play on iPad
   const m=640,sc=CR.base*CR.z,c=document.createElement('canvas');c.width=c.height=m;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,m,m);x.drawImage(CR.cv,-CR.tx/sc,-CR.ty/sc,CR.F/sc,CR.F/sc,0,0,m,m);
   const dataURL=c.toDataURL('image/jpeg',0.85);const photoP=new Promise(res=>c.toBlob(res,'image/jpeg',0.85));
@@ -801,11 +820,11 @@ const tLog=async()=>{const logs=(await all('logs')).sort((a,b)=>b.t-a.t);const t
 
 let mrec=null;
 let bq='',bShow='active';
-const tModels=async()=>{const models=await all('models');const has=new Set(models.map(m=>m.id));
+const tModels=async()=>{await loadSongs();const models=await all('models');const has=new Set(models.map(m=>m.id));
   const extra=models.filter(m=>!buttons.some(b=>modelKey(b.name)===m.id));
   const nArch=buttons.filter(b=>b.archived).length;
   const list=buttons.filter(b=>(bShow==='archived')===!!b.archived).filter(b=>!bq||b.name.toLowerCase().includes(bq));
-  const row=w=>`<div class="item">${w.b?`<img src="${purl(w.b)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${w.b?fmtDate(w.b.createdAt)+' · ':''}${has.has(w.k)?'Your voice as model':'Computer voice as model'}${w.b&&!w.b.voiced?' · waiting for her voice':''}${w.b&&w.b.fav?' · favorite':''}</small></div><button class="sm" data-play="${esc(w.name)}">Play model</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo my voice':'Record my voice'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove my voice</button>`:''}${w.b?`<button class="sm" data-ren="${esc(w.b.id)}">Rename</button><button class="sm" data-pho="${esc(w.b.id)}">New photo</button><button class="sm" data-rer="${esc(w.b.id)}">Re-record her voice</button><button class="sm" data-arc="${esc(w.b.id)}">${w.b.archived?'Bring back':'Archive'}</button><button class="sm red" data-delb="${esc(w.b.id)}">Delete</button>`:''}</div>`;
+  const row=w=>`<div class="item">${w.b?`<img src="${purl(w.b)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${w.b?fmtDate(w.b.createdAt)+' · ':''}${has.has(w.k)?'Your voice as model':'Computer voice as model'}${w.b&&!w.b.voiced?' · waiting for her voice':''}${w.b&&w.b.fav?' · favorite':''}</small></div><button class="sm" data-play="${esc(w.name)}">Play model</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo my voice':'Record my voice'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove my voice</button>`:''}${w.b?`<button class="sm" data-ren="${esc(w.b.id)}">Rename</button><button class="sm" data-pho="${esc(w.b.id)}">New photo</button><button class="sm" data-rer="${esc(w.b.id)}">Re-record her voice</button><select class="tx" data-song="${esc(w.b.id)}" style="min-height:44px;max-width:240px"><option value="">${songFor(w.b)?'':'No song'}</option>${(songs||DEFAULT_SONGS).map(x=>`<option value="${esc(x.vid)}" ${songFor(w.b)&&songFor(w.b).vid===x.vid?'selected':''}>♪ ${esc(x.title)}</option>`).join('')}<option value="none" ${w.b.song===null?'selected':''}>No song</option></select><button class="sm" data-arc="${esc(w.b.id)}">${w.b.archived?'Bring back':'Archive'}</button><button class="sm red" data-delb="${esc(w.b.id)}">Delete</button>`:''}</div>`;
   $('pBody').innerHTML=`<div class="sec"><h3>Keep her screen tidy</h3><p class="note">Home shows only today's stickers, favorites and ones waiting for her voice. Older stickers live in her sticker books, one page per day. Archiving hides a sticker everywhere she looks, but keeps it and all its recordings and data. You can bring it back any time.</p>
    <div class="row" style="justify-content:flex-start"><button class="sm" data-bulk="7">Archive stickers older than 1 week</button><button class="sm" data-bulk="30">Older than 1 month</button></div></div>
    <div class="sec"><h3>Your voice as the model</h3><p class="note">Every word uses the computer voice unless you record your own. Worth doing for family names, favorite characters and words her therapists are targeting. Not every word.</p>
@@ -824,6 +843,7 @@ const tModels=async()=>{const models=await all('models');const has=new Set(model
   $('pBody').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>recordModel(b.dataset.rec,b));
   $('pBody').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await del('models',b.dataset.rm);modelCache.delete(b.dataset.rm);tModels()});
   const fb=id=>buttons.find(y=>y.id===id);
+  $('pBody').querySelectorAll('[data-song]').forEach(sel=>sel.onchange=async()=>{const x=fb(sel.dataset.song);if(!x)return;const v=sel.value;if(v==='none'||v==='')x.song=null;else{const k=SONG_KEYS.find(z=>z[1]===v);x.song={vid:v,start:k?k[2]:0}}await put('buttons',x);await loadButtons();toast('Saved')});
   $('pBody').querySelectorAll('[data-rer]').forEach(b=>b.onclick=()=>{const x=fb(b.dataset.rer);if(x){logEvent('rerecord_parent',{buttonId:x.id});startSay(x,{rerecord:true,parent:true})}});
   $('pBody').querySelectorAll('[data-pho]').forEach(b=>b.onclick=()=>{photoFor=b.dataset.pho;$('heroIn').click()});
   $('pBody').querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const x=fb(b.dataset.ren);if(!x)return;const it=b.closest('.item');const t=it.querySelector('.t');t.innerHTML=`<input class="tx" value="${esc(x.name)}" style="width:100%" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">`;const inp=t.querySelector('input');inp.focus();
@@ -860,6 +880,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Tune</label>${seg('tune',Object.entries(TUNES).map(([k,t])=>[k,t.name]))}<div style="margin-top:8px"><button class="sm" id="singTry">Hear it sing "apple"</button></div></div>
    <div class="field"><label>Move from singing to speaking</label>${seg('singFade',[['true','On'],['false','Off']])}<p class="note">On: after every ${S.singFadeN} sung attempts, the tune gets shorter, until it is just the spoken word. Now at ${['spoken','last 2 notes','last 4 notes','full tune'][singLevel()]||'full tune'}${S.sing?'':' (when on)'}.</p></div>
    <div class="field"><label>Shorten the tune after this many sung attempts</label>${seg('singFadeN',[[5,'5'],[10,'10'],[20,'20'],[40,'40']])}</div>
+   <div class="field"><label>Songs button on the home screen</label>${seg('songsCorner',[['true','Show'],['false','Hide']])}</div>
    <div class="field"><label>Sparkles and chime when she taps a sticker</label>${seg('alive',[['true','On'],['false','Off']])}</div>
    <div class="field"><label>Keep the microphone ready</label>${seg('keepMic',[['true','On'],['false','Off']])}<p class="note">On: the iPad asks for the microphone once each time the app is opened. Turn it off only if the computer voice goes quiet after a recording.</p></div>
    <div class="field"><label>Computer voice speed</label>${seg('rate',[[0.7,'Slow'],[0.85,'Relaxed'],[1,'Normal']])}</div></div>
@@ -936,6 +957,19 @@ const singModel=name=>new Promise(async res=>{const t=TUNES[S.tune]||TUNES.twink
   res()});
 
 /* ============ songs ============ */
+/* song snippets tied to princess stickers: her voice first, then a short piece of the song */
+const SONG_KEYS=[[/\b(elsa|frozen|olaf)\b/,'L0MK7qz13bU',62],[/\banna\b/,'ZrX1XKtShSI',20],[/\b(moana|maui)\b/,'cPAbx5kgCJo',55],[/\b(rapunzel|tangled)\b/,'kRXmAIHYQR4',5],
+ [/\b(ariel|mermaid|sebastian|flounder)\b/,'cFV6IsKqY04',30],[/\bmulan\b/,'LzxYzv5lf_A',15],[/\b(cinderella|glass slipper)\b/,'2Q-Vn6pRA5I',10],[/\b(fairy godmother|godmother|pumpkin)\b/,'BjDYXRFTPQk',5],
+ [/\b(snow white|dwarfs?)\b/,'o8vbbHuuDvA',10],[/\b(mirabel|encanto|luisa)\b/,'ErY3eeRFTFg',20],[/\bbruno\b/,'bvWRMAU6V-c',30]];
+const songFor=b=>{if(b.song===null)return null;if(b.song&&b.song.vid)return b.song;const n=(b.name||'').toLowerCase();for(const [re,vid,start] of SONG_KEYS)if(re.test(n))return{vid,start,auto:true};return null};
+let snipP=null,snipT=0;
+const closeSnip=()=>{clearTimeout(snipT);try{snipP&&snipP.destroy()}catch(e){}snipP=null;if($('player').classList.contains('snip')){$('player').classList.remove('on','snip');$('ytWrap').innerHTML='<div id="yt"></div>'}};
+const prepSnip=async sg=>{closeSnip();try{await loadYT()}catch(e){return null}$('ytWrap').innerHTML='<div id="yt"></div>';$('player').classList.add('snip');
+  return new Promise(res=>{snipP=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:sg.vid,playerVars:{rel:0,playsinline:1,modestbranding:1,iv_load_policy:3,fs:0,controls:1,start:sg.start||0},events:{onReady:()=>res(snipP),onError:()=>{res(null);closeSnip()}}});setTimeout(()=>res(snipP),6000)})};
+const playSnip=async(b,afterMs)=>{const sg=songFor(b);if(!sg||S.snippets===false)return;const ready=prepSnip(sg);await (typeof afterMs==='number'?new Promise(z=>setTimeout(z,afterMs)):afterMs);await new Promise(z=>setTimeout(z,300));const p=await ready;if(!p||!p.playVideo)return;
+  logEvent('snippet',{buttonId:b.id,vid:sg.vid});$('player').classList.add('on');$('pTime').textContent='';try{p.seekTo(sg.start||0,true);p.playVideo()}catch(e){}
+  snipT=setTimeout(()=>{let v=100;const f=setInterval(()=>{v-=20;try{p.setVolume(Math.max(0,v))}catch(e){}if(v<=0){clearInterval(f);closeSnip()}},300)},(S.snipLen||12)*1000)};
+
 const DEFAULT_SONGS=[
  {vid:'L0MK7qz13bU',title:'Let It Go (Frozen)'},
  {vid:'ZrX1XKtShSI',title:'For the First Time in Forever (Frozen)'},
@@ -968,13 +1002,15 @@ const playSong=async(vid,limit)=>{logEvent('song',{vid});$('player').classList.a
       if(left<=3&&ytP&&ytP.setVolume)ytP.setVolume(Math.max(0,left*30));if(left<=0)closeSong()},1000)},
      onStateChange:e=>{if(e.data===0)closeSong()},
      onError:async e=>{if(e.data===101||e.data===150||e.data===100){const s2=(songs||[]).find(x=>x.vid===vid);if(s2){s2.broken=true;saveSongs()}}toast("This song can't play here. Try another.");closeSong();if($('songs').classList.contains('on'))openSongs()}}})};
-$('pDone').onclick=closeSong;
+$('pDone').onclick=()=>{closeSnip();closeSong()};
 const ytId=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)||String(u).match(/^([\w-]{11})$/);return m?m[1]:null};
 
 const tSongs=async()=>{await loadSongs();
   $('pBody').innerHTML=`<div class="sec"><h3>Songs</h3><p class="note">Official Disney videos from YouTube, played inside the app. Nothing is downloaded. Each song stops after the time limit and goes back to her stickers, so it doesn't turn into endless videos. Needs internet.</p>
    <div class="field"><label>Songs button on the home screen</label>${seg('songsCorner',[['true','On'],['false','Off']])}</div>
    <div class="field"><label>Offer a song after she voices a sticker</label>${seg('songReward',[['false','Off'],['true','On']])}<p class="note">Off by default. A "Song time" button appears on the done screen; she taps it if she wants it. Leave this off during the baseline weeks.</p></div>
+   <div class="field"><label>Song snippets on princess stickers</label>${seg('snippets',[['true','On'],['false','Off']])}<p class="note">When a sticker's name matches a character (Elsa, Anna, Moana, Rapunzel, Ariel, Mulan, Cinderella, Snow White, Mirabel and others), tapping it plays her voice first, then a short piece of that song. Only on stickers she has voiced. Change or turn off the song for one sticker under Buttons &amp; voices.</p></div>
+   <div class="field"><label>Snippet length</label>${seg('snipLen',[[8,'8 sec'],[12,'12 sec'],[20,'20 sec']])}</div>
    <div class="field"><label>Time limit per song</label>${seg('songMax',[[45,'45 sec'],[90,'1½ min'],[180,'3 min'],[600,'Whole song']])}</div></div>
    <div class="sec"><h3>Add a song</h3><p class="note">Find the song on YouTube, tap Share › Copy link, and paste it here. Searching by title from inside the app isn't possible without a paid Google key.</p>
    <div class="row" style="justify-content:flex-start"><input class="tx" id="sgLink" placeholder="Paste a YouTube link" style="flex:1" autocomplete="off"><button class="sm acc" id="sgAdd">Add</button></div><p class="note" id="sgMsg"></p></div>
