@@ -456,8 +456,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.21 (Dec 12)';
-const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
+const APP_VERSION='0.22 (Dec 12)';
+const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,surprise:25,showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
 const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v};else firstRun=true};
@@ -742,7 +742,10 @@ const showTap=async(kind,b)=>{await put('logs',{id:uid(),kind,word:b.name,t:Date
 const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const L=S.showLvl||1;const card=L<5&&names.length&&Math.random()*100<S.showCard&&(L<4||Math.random()<1/3);const who=names[Math.floor(Math.random()*names.length)];
   $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div class="showWrap"><button id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(who)}!<small id="showHint">${L===1?'Tap to hear it again':''}</small></p></button><div class="showLog"><span>Grown-up:</span><button class="sm" id="shSelf">She said it herself</button><button class="sm" id="shHelp">Needed help</button></div></div>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':'<button class="pill" id="doneOk">Done</button>');
   if(card)logEvent('show_card',{buttonId:b.id});
-  go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(async()=>{await playBlob(r.blob,'r'+r.id);if(card&&L<=2&&$('done').classList.contains('on')){await new Promise(z=>setTimeout(z,400));speak('Go show '+who+'!')}},250)},450);
+  go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(async()=>{const vp=playBlob(r.blob,'r'+r.id);
+      const linked=songFor(b)&&S.snippets!==false;let sur=null;if(!card&&(S.surprise||0)>0){if(linked)sur=songFor(b);else if(Math.random()*100<S.surprise){await loadSongs();const L2=songs.filter(x=>x.on&&!x.broken);if(L2.length){const pick=L2[Math.floor(Math.random()*L2.length)];const k=SONG_KEYS.find(z=>z[1]===pick.vid);sur={vid:pick.vid,start:k?k[2]:30}}}}
+      if(sur)playSnip(b,vp,linked?null:sur);
+      await vp;if(card&&L<=2&&$('done').classList.contains('on')){await new Promise(z=>setTimeout(z,400));speak('Go show '+who+'!')}},250)},450);
   const sc=$('showCard');if(sc){let ready=L===1;if(!ready)setTimeout(()=>{ready=true;const h=$('showHint');if(h)h.textContent='Tap to hear it again'},5000);$('shSelf').onclick=()=>showTap('unprompted',b);$('shHelp').onclick=()=>showTap('prompted',b);}if(sc)sc.onclick=()=>{if(!sc._ok&&!(L===1||($('showHint')&&$('showHint').textContent)))return;logEvent('show_card_play',{buttonId:b.id});try{speechSynthesis.cancel()}catch(e){}comeAlive(sc);setTimeout(()=>playBlob(r.blob,'r'+r.id),250)};
   $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};$('doneOk').onclick=toHome;const st=$('songTime');if(st)st.onclick=async()=>{await loadSongs();const L=songs.filter(x=>x.on&&!x.broken);if(!L.length){toHome();return}logEvent('song_reward');await toHome();playSong(L[Math.floor(Math.random()*L.length)].vid,Math.min(S.songMax||90,60))}};
 
@@ -792,6 +795,7 @@ const tProgress=async()=>{const [recs,evs,logs]=await Promise.all([all('recs'),a
    ['Loudness','Average peak, 0–100. Trend only.',pk.map(a=>a.length?Math.round(Math.min(100,100*a.reduce((x,y)=>x+y,0)/a.length/0.5)):null),v=>v,'n'],
    ['Length of utterance','Median seconds',dur.map(a=>median(a)),v=>v.toFixed(1)+'s','s'],
    ['Replays of her own voice','',rep.map(a=>a.length),v=>v,'n'],
+   ['Surprise songs','Snippets after she voiced a sticker',W.map((w0,i)=>evs.filter(e=>e.type==='surprise_song'&&wi(e.t)===i).length),v=>v,'n'],
    ['Re-recorded on her own','Press-and-hold on a button',rr.map(a=>a.length),v=>v,'n'],
    ['Skipped with "later"','',later.map(a=>a.length),v=>v,'n']];
   const isBase=i=>{const ws=W[i],we=ws+7*864e5;const l=logs.filter(x=>x.t>=ws&&x.t<we);return l.length&&l.every(x=>x.phase==='baseline')};
@@ -966,8 +970,8 @@ let snipP=null,snipT=0;
 const closeSnip=()=>{clearTimeout(snipT);try{snipP&&snipP.destroy()}catch(e){}snipP=null;if($('player').classList.contains('snip')){$('player').classList.remove('on','snip');$('ytWrap').innerHTML='<div id="yt"></div>'}};
 const prepSnip=async sg=>{closeSnip();try{await loadYT()}catch(e){return null}$('ytWrap').innerHTML='<div id="yt"></div>';$('player').classList.add('snip');
   return new Promise(res=>{snipP=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:sg.vid,playerVars:{rel:0,playsinline:1,modestbranding:1,iv_load_policy:3,fs:0,controls:1,start:sg.start||0},events:{onReady:()=>res(snipP),onError:()=>{res(null);closeSnip()}}});setTimeout(()=>res(snipP),6000)})};
-const playSnip=async(b,afterMs)=>{const sg=songFor(b);if(!sg||S.snippets===false)return;const ready=prepSnip(sg);await (typeof afterMs==='number'?new Promise(z=>setTimeout(z,afterMs)):afterMs);await new Promise(z=>setTimeout(z,300));const p=await ready;if(!p||!p.playVideo)return;
-  logEvent('snippet',{buttonId:b.id,vid:sg.vid});$('player').classList.add('on');$('pTime').textContent='';try{p.seekTo(sg.start||0,true);p.playVideo()}catch(e){}
+const playSnip=async(b,afterMs,over)=>{const sg=over||songFor(b);if(!sg||(!over&&S.snippets===false))return;const ready=prepSnip(sg);await (typeof afterMs==='number'?new Promise(z=>setTimeout(z,afterMs)):afterMs);await new Promise(z=>setTimeout(z,300));const p=await ready;if(!p||!p.playVideo)return;
+  logEvent(over?'surprise_song':'snippet',{buttonId:b.id,vid:sg.vid});$('player').classList.add('on');$('pTime').textContent='';try{p.seekTo(sg.start||0,true);p.playVideo()}catch(e){}
   snipT=setTimeout(()=>{let v=100;const f=setInterval(()=>{v-=20;try{p.setVolume(Math.max(0,v))}catch(e){}if(v<=0){clearInterval(f);closeSnip()}},300)},(S.snipLen||12)*1000)};
 
 const DEFAULT_SONGS=[
@@ -1010,6 +1014,7 @@ const tSongs=async()=>{await loadSongs();
    <div class="field"><label>Songs button on the home screen</label>${seg('songsCorner',[['true','On'],['false','Off']])}</div>
    <div class="field"><label>Offer a song after she voices a sticker</label>${seg('songReward',[['false','Off'],['true','On']])}<p class="note">Off by default. A "Song time" button appears on the done screen; she taps it if she wants it. Leave this off during the baseline weeks.</p></div>
    <div class="field"><label>Song snippets on princess stickers</label>${seg('snippets',[['true','On'],['false','Off']])}<p class="note">When a sticker's name matches a character (Elsa, Anna, Moana, Rapunzel, Ariel, Mulan, Cinderella, Snow White, Mirabel and others), tapping it plays her voice first, then a short piece of that song. Only on stickers she has voiced. Change or turn off the song for one sticker under Buttons &amp; voices.</p></div>
+   <div class="field"><label>Surprise songs after she says a sticker</label>${seg('surprise',[[0,'Never'],[25,'Sometimes'],[50,'Often']])}<p class="note">After she voices a sticker that has no song of its own (a new sticker or "Say it again"), a random song snippet sometimes plays after her voice. Sometimes is about 1 in 4, Often about 1 in 2. Plain replay taps never trigger it, so it follows speaking, not tapping. Not shown with the Go show card. Each surprise is logged.</p></div>
    <div class="field"><label>Snippet length</label>${seg('snipLen',[[8,'8 sec'],[12,'12 sec'],[20,'20 sec']])}</div>
    <div class="field"><label>Time limit per song</label>${seg('songMax',[[45,'45 sec'],[90,'1½ min'],[180,'3 min'],[600,'Whole song']])}</div></div>
    <div class="sec"><h3>Add a song</h3><p class="note">Find the song on YouTube, tap Share › Copy link, and paste it here. Searching by title from inside the app isn't possible without a paid Google key.</p>
