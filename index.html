@@ -362,7 +362,8 @@ const speak=text=>new Promise(res=>{if(!('speechSynthesis' in window)){toast('Th
    setTimeout(()=>{if(!started&&!ss.speaking&&!ok){toast('No sound? Check that the iPad is not on silent (bell icon in Control Center), then tap Hear it again.');fin()}},1800);
    setTimeout(fin,5000+text.length*150)}catch(e){res()}});
 const modelKey=n=>'m:'+n.trim().toLowerCase();
-const playModel=async name=>{const m=await get('models',modelKey(name));if(m&&m.blob)return playBlob(m.blob,'model'+m.id+m.t);return speak(name)};
+const modelCache=new Map();
+const playModel=name=>{const m=modelCache.get(modelKey(name));if(m&&m.blob)return playBlob(m.blob,'model'+m.id+m.t);return speak(name)};
 const recMime=()=>{if(!window.MediaRecorder)return'';for(const t of['audio/mp4','audio/webm;codecs=opus','audio/webm'])try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return''};
 const extFor=m=>/mp4|m4a|aac/.test(m)?'m4a':/webm/.test(m)?'webm':/quicktime|mov/.test(m)?'mov':/mpeg/.test(m)?'mp3':/wav/.test(m)?'wav':'bin';
 const analyzeBlob=async blob=>{try{const buf=await blob.arrayBuffer();const a=ac();const ab=await new Promise((r,j)=>a.decodeAudioData(buf,r,j));const d=ab.getChannelData(0);let pk=0,sum=0,n=0,w=Math.floor(ab.sampleRate*0.03);for(let i=0;i<d.length;i+=w){let s=0;for(let k=i;k<Math.min(i+w,d.length);k++)s+=d[k]*d[k];const r=Math.sqrt(s/w);if(r>pk)pk=r;if(r>0.02){sum+=r;n++}}return{peak:pk,avg:n?sum/n:0,dur:Math.round(ab.duration*1000)}}catch(e){return{peak:null,avg:null,dur:null}}};
@@ -475,12 +476,15 @@ const renderPhoto=()=>{document.querySelector('#photo .steps').style.visibility=
   const sn=$('snap'),rt=$('retake'),us=$('usePh');if(sn)sn.onclick=()=>$('camIn').click();if(rt)rt.onclick=()=>$('camIn').click();if(us)us.onclick=useDraft;
   if(has)requestAnimationFrame(()=>layoutCrop())};
 $('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open. Try again.');return}draft.src=true;CR.cv=cv;renderPhoto();setSrc(cv)};
-const useDraft=async()=>{draft.photo=await cropBlob();draft.photoV=uid();const b={id:draft.id,name:draft.name,photo:draft.photo,fresh:true,voiced:false,recId:null};startSay(b,{fresh:true})};
-const persistDraft=async b=>{if(!b.fresh)return;const rec={id:b.id,name:b.name,photo:b.photo,createdAt:Date.now(),voiced:false,recId:null};await put('buttons',rec);logEvent('create',{buttonId:b.id});delete b.fresh;b.createdAt=rec.createdAt;draft=null};
+const useDraft=()=>{ // stays synchronous so the model voice is allowed to play on iPad
+  const m=640,sc=CR.base*CR.z,c=document.createElement('canvas');c.width=c.height=m;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,m,m);x.drawImage(CR.cv,-CR.tx/sc,-CR.ty/sc,CR.F/sc,CR.F/sc,0,0,m,m);
+  const dataURL=c.toDataURL('image/jpeg',0.85);const photoP=new Promise(res=>c.toBlob(res,'image/jpeg',0.85));
+  const b={id:draft.id,name:draft.name,photoURL:dataURL,photoP,fresh:true,voiced:false,recId:null};startSay(b,{fresh:true})};
+const persistDraft=async b=>{if(!b.fresh)return;b.photo=await b.photoP;const rec={id:b.id,name:b.name,photo:b.photo,createdAt:Date.now(),voiced:false,recId:null};await put('buttons',rec);logEvent('create',{buttonId:b.id});delete b.fresh;b.createdAt=rec.createdAt;draft=null};
 
 /* ============ say it ============ */
 let cur=null,unpCount=0;
-const photoUrl=b=>b.fresh?url('d'+b.id+draft.photoV,b.photo):url('p'+b.id,b.photo);
+const photoUrl=b=>b.fresh?b.photoURL:url('p'+b.id,b.photo);
 const startSay=(b,opt)=>{ // must be called straight from a tap so iOS lets the voice play
   stopMic();let modelFirst=S.model==='on'||(S.model==='auto'&&unpCount<S.fadeN);if(opt.rerecord)modelFirst=false;
   cur={b,opt,phase:'ready',modelHeard:false,modelFirst,t0:performance.now(),help:0,tries:0};
@@ -602,12 +606,12 @@ const tModels=async()=>{const models=await all('models');const has=new Set(model
    <div class="sec"><div class="list">${[...words.map(b=>({k:modelKey(b.name),name:b.name,b})),...extra.map(m=>({k:m.id,name:m.word}))].map(w=>`<div class="item">${w.b?`<img src="${url('p'+w.b.id,w.b.photo)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${has.has(w.k)?'Your voice':'Computer voice'}</small></div><button class="sm" data-play="${esc(w.name)}">Play</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo':'Record'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove voice</button>`:''}${w.b?`<button class="sm red" data-delb="${esc(w.b.id)}">Delete button</button>`:''}</div>`).join('')||'<p class="note">No words yet.</p>'}</div></div>`;
   $('pBody').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playModel(b.dataset.play));
   $('pBody').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>recordModel(b.dataset.rec,b));
-  $('pBody').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await del('models',b.dataset.rm);tModels()});
+  $('pBody').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await del('models',b.dataset.rm);modelCache.delete(b.dataset.rm);tModels()});
   $('pBody').querySelectorAll('[data-delb]').forEach(b=>b.onclick=async()=>{const x=buttons.find(y=>y.id===b.dataset.delb);if(!x||!await ask('Delete "'+esc(x.name)+'"?','The button comes off her collection. Her recordings of it stay under Recordings.'))return;await del('buttons',x.id);logEvent('delete',{buttonId:x.id,word:x.name});await loadButtons();tModels()});
   $('mdAdd').onclick=()=>{const w=$('mdWord').value.trim();if(w)recordModel(w,$('mdAdd'))}};
 const recordModel=async(word,btn)=>{if(mrec){mrec.stop();return}let s;try{s=await getMic()}catch(e){toast('The microphone is not available here. Open the app from its own web address to record.');return}
   const mt=recMime(),ch=[];mrec=new MediaRecorder(s,mt?{mimeType:mt}:undefined);mrec.ondataavailable=e=>e.data.size&&ch.push(e.data);
-  mrec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());const blob=new Blob(ch,{type:mrec.mimeType||mt});mrec=null;await put('models',{id:modelKey(word),word,blob,mime:blob.type,t:Date.now()});toast('Saved your voice for "'+word+'"');tModels()};
+  mrec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());const blob=new Blob(ch,{type:mrec.mimeType||mt});mrec=null;{const mo={id:modelKey(word),word,blob,mime:blob.type,t:Date.now()};await put('models',mo);modelCache.set(mo.id,mo)}toast('Saved your voice for "'+word+'"');tModels()};
   mrec.start();btn.textContent='Stop';btn.classList.add('acc');toast('Recording. Say "'+word+'", then tap Stop.')};
 
 const tRecs=async()=>{const recs=(await all('recs')).filter(r=>r.kept).sort((a,b)=>b.createdAt-a.createdAt);
@@ -647,7 +651,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
   $('ttsTest').onclick=()=>{window._ttsLast='not started';const t0=Date.now();speak('apple').then(()=>{loadVoices();const v=pickVoice();$('ttsDiag').textContent=`${window._ttsLast} · ${voices.length} voices · using ${v?v.name:'default'} · ${((Date.now()-t0)/1000).toFixed(1)}s · ${matchMedia('(display-mode: standalone)').matches?'home screen app':'Safari'}`})};
   $('namesIn').onchange=e=>{S.names=e.target.value;saveSettings();toast('Saved')};
   $('codeSave').onclick=()=>{const c=$('codeIn').value.trim();if(!/^\d{4}$/.test(c)){toast('Use 4 digits');return}S.code=c;saveSettings();$('codeIn').value='';toast('Code changed')};
-  $('wipe').onclick=async()=>{if(!await ask('Delete everything?','This removes every button, photo, recording, model voice and log on this iPad. It cannot be undone. Export first if you want a copy.'))return;for(const s of['buttons','recs','events','logs','models'])await clear(s);recById.clear();unpCount=0;await loadButtons();toast('Deleted');tSettings()}};
+  $('wipe').onclick=async()=>{if(!await ask('Delete everything?','This removes every button, photo, recording, model voice and log on this iPad. It cannot be undone. Export first if you want a copy.'))return;for(const s of['buttons','recs','events','logs','models'])await clear(s);recById.clear();modelCache.clear();unpCount=0;await loadButtons();toast('Deleted');tSettings()}};
 
 const csvCell=v=>{const s=v==null?'':String(v);return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const buildCSVs=async()=>{const [recs,logs,evs]=await Promise.all([all('recs'),all('logs'),all('events')]);
@@ -668,7 +672,7 @@ const tExport=()=>{$('pBody').innerHTML=`<div class="sec"><h3>Export for her SLP
 
 $('heroIn').onchange=async()=>{const f=$('heroIn').files[0];$('heroIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor='hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
 /* ============ boot ============ */
-(async()=>{await openDB();await loadSettings();await loadButtons();renderHome();{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();
+(async()=>{await openDB();await loadSettings();await loadButtons();renderHome();(await all('models')).forEach(m=>modelCache.set(m.id,m));{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
 }
