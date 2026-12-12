@@ -145,10 +145,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .logbtn.u{background:var(--acc);color:#fff}.logbtn.p{background:var(--accSoft);color:var(--acc)}
 .logbtn small{font-weight:400;font-size:15px;opacity:.9}
 .list{display:flex;flex-direction:column}
-.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
 .item img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
-.item .t{flex:1}
+.item .t{flex:1 1 160px}
 .item .t small{display:block;color:var(--soft);font-size:13px}
 .sm{min-height:44px;padding:0 16px;border-radius:12px;background:var(--bg);font-weight:700;font-size:15px;flex:none}
 .sm.acc{background:var(--acc);color:light-dark(#fff,#15121f)}.sm.red{color:#dc2626}
@@ -231,6 +231,7 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
   <div id="homeBody">
     <div id="waitSec" hidden><h2>Waiting for my voice</h2><div id="waitRow"></div></div>
     <h2 id="mineH">My stickers <span id="count"></span></h2>
+    <p id="holdHint" class="note" hidden>Tap to hear. Press and hold for more.</p>
     <div id="grid"></div>
     <div id="empty" hidden>Your sticker buttons will live here.</div>
   </div>
@@ -291,6 +292,12 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
   <button class="link" id="nudgeClose">Not now</button>
 </div></div>
 
+<div class="sheet" id="tmenu"><div class="box" style="max-width:460px;align-items:center;text-align:center">
+  <img id="tmImg" alt="" style="width:160px;height:160px;border-radius:24px;object-fit:cover">
+  <h2 id="tmName"></h2>
+  <div id="tmBody" style="display:flex;flex-direction:column;gap:12px;width:100%"></div>
+</div></div>
+
 <div class="sheet" id="lock"><div class="box" style="max-width:420px;align-items:center">
   <h2>Grown-up code</h2>
   <div id="codeDots"><i></i><i></i><i></i><i></i></div>
@@ -305,6 +312,7 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
 </div></div>
 
 <input type="file" id="heroIn" accept="image/*" hidden>
+<input type="file" id="btnCam" accept="image/*" capture="environment" hidden>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -386,7 +394,7 @@ const renderHome=()=>{const v=buttons.filter(b=>b.voiced),o=outlines();
   $('listenBtn').hidden=!v.length;$('acts').style.gridTemplateColumns=v.length?'':'minmax(0,1fr)';
   $('waitSec').hidden=!o.length;$('waitRow').innerHTML=o.map(tileH).join('');
   $('mineH').hidden=!v.length&&!!o.length;$('empty').hidden=buttons.length>0;
-  $('count').textContent=v.length?String(v.length):'';$('grid').innerHTML=v.map(tileH).join('');renderHero()};
+  $('count').textContent=v.length?String(v.length):'';$('holdHint').hidden=!buttons.length;$('grid').innerHTML=v.map(tileH).join('');renderHero()};
 let heroKey='';
 const renderHero=async()=>{const h=await get('kv','hero');const mode=S.heroMode||'cartoon';const img=$('heroImg'),g=$('girl');
   if(mode==='cartoon'||!h||!h.v){img.hidden=true;g.style.display='';return}
@@ -397,11 +405,19 @@ const sketchURL=blob=>new Promise(res=>{const im=new Image();im.onload=()=>{cons
   for(let y=1;y<W-1;y++)for(let x2=1;x2<W-1;x2++){const i=y*W+x2;const gx=-bl[i-W-1]-2*bl[i-1]-bl[i+W-1]+bl[i-W+1]+2*bl[i+1]+bl[i+W+1];const gy=-bl[i-W-1]-2*bl[i-W]-bl[i-W+1]+bl[i+W-1]+2*bl[i+W]+bl[i+W+1];let m=Math.hypot(gx,gy);let v=255-Math.min(255,Math.max(0,(m-18)*2.2));v=v>235?255:v*0.85;p[i*4]=p[i*4+1]=p[i*4+2]=v;p[i*4+3]=255}
   x.putImageData(d,0,0);c.toBlob(b=>res(URL.createObjectURL(b)),'image/png')};im.src=URL.createObjectURL(blob)});
 let holdT=null;const HB=$('homeBody');
-HB.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t)return;clearTimeout(holdT);holdT=setTimeout(()=>{holdT='fired';const b=buttons.find(x=>x.id===t.dataset.id);if(b&&b.voiced){stopAll();logEvent('rerecord',{buttonId:b.id});startSay(b,{rerecord:true})}},900)});
+HB.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t)return;clearTimeout(holdT);holdT=setTimeout(()=>{holdT='fired';const b=buttons.find(x=>x.id===t.dataset.id);if(b){stopAll();openMenu(b)}},700)});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>HB.addEventListener(ev,()=>{if(holdT!=='fired')clearTimeout(holdT)}));
 HB.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;if(holdT==='fired'){holdT=null;return}const b=buttons.find(x=>x.id===t.dataset.id);if(!b)return;stopAll();
   if(!b.voiced){startSay(b,{});return}
   t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce');const r=recById.get(b.recId);logEvent('replay',{buttonId:b.id});if(r)playBlob(r.blob,'r'+r.id)});
+const openMenu=b=>{logEvent('menu',{buttonId:b.id});$('tmImg').src=url('p'+b.id,b.photo);$('tmName').textContent=b.name;
+  const main=()=>{$('tmBody').innerHTML=`<button class="pill" id="tmSay">${b.voiced?'Say it again':'Say it'}</button><button class="pill ghost" id="tmRen">Change name</button><button class="pill ghost" id="tmPho">Change photo</button><button class="link" id="tmX">Cancel</button>`;
+    $('tmSay').onclick=()=>{$('tmenu').classList.remove('on');if(b.voiced)logEvent('rerecord',{buttonId:b.id});startSay(b,b.voiced?{rerecord:true}:{})};
+    $('tmRen').onclick=()=>{$('tmBody').innerHTML=`<input class="tx" id="tmIn" style="font-size:28px;text-align:center;min-height:64px" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="40"><button class="pill" id="tmSave">Save</button><button class="link" id="tmBack">Cancel</button>`;$('tmIn').value=b.name;$('tmIn').focus();
+      $('tmBack').onclick=main;$('tmSave').onclick=async()=>{const v=$('tmIn').value.trim().replace(/\s+/g,' ');if(!v)return;logEvent('rename',{buttonId:b.id,from:b.name,to:v});b.name=v;await put('buttons',b);$('tmenu').classList.remove('on');toHome()}};
+    $('tmPho').onclick=()=>{$('tmenu').classList.remove('on');photoFor=b.id;photoBack='home';$('btnCam').click()};
+    $('tmX').onclick=()=>$('tmenu').classList.remove('on')};
+  main();$('tmenu').classList.add('on')};
 let playAll=null;
 const stopAll=()=>{if(!playAll)return;playAll.stop=true;playAll=null;player.pause();$('listenBtn').classList.remove('on');$('listenLab').textContent='Hear my stickers';document.querySelectorAll('.tile.playing').forEach(t=>t.classList.remove('playing'))};
 $('listenBtn').onclick=async()=>{if(playAll){stopAll();return}const run=playAll={stop:false};$('listenBtn').classList.add('on');$('listenLab').textContent='Stop';logEvent('hear_all');
@@ -435,14 +451,15 @@ $('nameClr').onclick=()=>{$('nameIn').value='';nameState();$('nameIn').focus()};
 $('nameIn').onkeydown=e=>{if(e.key==='Enter'&&$('nameIn').value.trim())$('nameNext').click()};
 $('nameNext').onclick=()=>{draft.name=$('nameIn').value.trim().replace(/\s+/g,' ');$('nameIn').blur();go('photo');renderPhoto()};
 
-const cancelDraft=async()=>{if(cropFor==='hero'){heroDone();return}if(cur&&cur.phase==='rec')return;const has=draft&&(draft.name||draft.src||$('nameIn').value.trim());
+const cancelDraft=async()=>{if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}if(cur&&cur.phase==='rec')return;const has=draft&&(draft.name||draft.src||$('nameIn').value.trim());
   if(has&&!await ask('Throw this one away?','This button will not be saved.'))return;stopMic();draft=null;cur=null;toHome()};
 document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=cancelDraft);
 const heroDone=()=>{cropFor=null;CR.cv=null;go('parent');tab='settings';renderTabs();renderTab()};
-document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const sc=b.closest('.screen').id;if(cropFor==='hero'){heroDone();return}
+const btnPhotoDone=()=>{cropFor=null;photoFor=null;CR.cv=null;if(photoBack==='home'){photoBack='parent';toHome();return}go('parent');tab='models';renderTabs();renderTab()};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const sc=b.closest('.screen').id;if(cropFor==='hero'){heroDone();return}if(cropFor==='btn'){btnPhotoDone();return}
   if(sc==='name'){cancelDraft();return}
   if(sc==='photo'){go('name');$('nameIn').value=draft.name;nameState();return}
-  if(sc==='say'){if(cur&&cur.phase==='rec')return;try{speechSynthesis.cancel()}catch(e){}stopMic();if(cur&&cur.b.fresh){go('photo');renderPhoto()}else{cur=null;toHome()}}});
+  if(sc==='say'){if(cur&&cur.phase==='rec')return;try{speechSynthesis.cancel()}catch(e){}stopMic();if(cur&&cur.b.fresh){go('photo');renderPhoto()}else if(cur&&cur.opt.parent){cur=null;go('parent');renderTab()}else{cur=null;toHome()}}});
 
 /* crop */
 const CR={cv:null,w:0,h:0,z:1,tx:0,ty:0,base:1,F:0};
@@ -466,8 +483,10 @@ $('crop').addEventListener('wheel',e=>{if(!CR.cv)return;e.preventDefault();const
 window.addEventListener('resize',()=>{if($('photo').classList.contains('on'))layoutCrop()});
 const cropBlob=()=>new Promise(res=>{const m=640,s=CR.base*CR.z,c=document.createElement('canvas');c.width=c.height=m;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,m,m);x.drawImage(CR.cv,-CR.tx/s,-CR.ty/s,CR.F/s,CR.F/s,0,0,m,m);c.toBlob(b=>res(b),'image/jpeg',0.85)});
 
-let cropFor=null;
+let cropFor=null,photoFor=null,photoBack='parent';
 const renderPhoto=()=>{document.querySelector('#photo .steps').style.visibility=cropFor?'hidden':'visible';
+  if(cropFor==='btn'){$('photoTitle').textContent='Move and zoom to fit';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
+    $('hCancel').onclick=btnPhotoDone;$('hUse').onclick=async()=>{const x=buttons.find(y=>y.id===photoFor);if(x){x.photo=await cropBlob();urls.delete('p'+x.id);await put('buttons',x);logEvent('new_photo',{buttonId:x.id});await loadButtons()}btnPhotoDone()};requestAnimationFrame(()=>layoutCrop());return}
   if(cropFor==='hero'){$('photoTitle').textContent='Move and zoom to pick the part to show';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
     $('hCancel').onclick=heroDone;$('hUse').onclick=async()=>{const b=await cropBlob();await put('kv',{id:'hero',v:b,t:Date.now()});if(S.heroMode==='cartoon'){S.heroMode='sketch';saveSettings()}heroKey='';heroDone()};requestAnimationFrame(()=>layoutCrop());return}
   const has=!!CR.cv&&!!draft.src;$('photoTitle').textContent=has?'Move and zoom to fit':'Take a picture of it';
@@ -603,10 +622,15 @@ const tModels=async()=>{const models=await all('models');const has=new Set(model
   const extra=models.filter(m=>!words.some(b=>modelKey(b.name)===m.id));
   $('pBody').innerHTML=`<div class="sec"><h3>Your voice as the model</h3><p class="note">Every word uses the computer voice unless you record your own here. Worth doing for family names, favorite characters and words her therapists are targeting. Not every word.</p>
    <div class="row" style="justify-content:flex-start"><input class="tx" id="mdWord" placeholder="Add a word" style="flex:1" autocomplete="off"><button class="sm acc" id="mdAdd">Record</button></div></div>
-   <div class="sec"><div class="list">${[...words.map(b=>({k:modelKey(b.name),name:b.name,b})),...extra.map(m=>({k:m.id,name:m.word}))].map(w=>`<div class="item">${w.b?`<img src="${url('p'+w.b.id,w.b.photo)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${has.has(w.k)?'Your voice':'Computer voice'}</small></div><button class="sm" data-play="${esc(w.name)}">Play</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo':'Record'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove voice</button>`:''}${w.b?`<button class="sm red" data-delb="${esc(w.b.id)}">Delete button</button>`:''}</div>`).join('')||'<p class="note">No words yet.</p>'}</div></div>`;
+   <div class="sec"><div class="list">${[...words.map(b=>({k:modelKey(b.name),name:b.name,b})),...extra.map(m=>({k:m.id,name:m.word}))].map(w=>`<div class="item">${w.b?`<img src="${url('p'+w.b.id,w.b.photo)}" alt="">`:''}<div class="t">${esc(w.name)}<small>${has.has(w.k)?'Your voice':'Computer voice'}</small></div><button class="sm" data-play="${esc(w.name)}">Play</button><button class="sm ${has.has(w.k)?'':'acc'}" data-rec="${esc(w.name)}">${has.has(w.k)?'Redo':'Record'}</button>${has.has(w.k)?`<button class="sm red" data-rm="${esc(w.k)}">Remove voice</button>`:''}${w.b?`<button class="sm" data-ren="${esc(w.b.id)}">Rename</button><button class="sm" data-pho="${esc(w.b.id)}">New photo</button><button class="sm" data-rer="${esc(w.b.id)}">Re-record her voice</button><button class="sm red" data-delb="${esc(w.b.id)}">Delete button</button>`:''}</div>`).join('')||'<p class="note">No words yet.</p>'}</div></div>`;
   $('pBody').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playModel(b.dataset.play));
   $('pBody').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>recordModel(b.dataset.rec,b));
   $('pBody').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await del('models',b.dataset.rm);modelCache.delete(b.dataset.rm);tModels()});
+  const fb=id=>buttons.find(y=>y.id===id);
+  $('pBody').querySelectorAll('[data-rer]').forEach(b=>b.onclick=()=>{const x=fb(b.dataset.rer);if(x){logEvent('rerecord_parent',{buttonId:x.id});startSay(x,{rerecord:true,parent:true})}});
+  $('pBody').querySelectorAll('[data-pho]').forEach(b=>b.onclick=()=>{photoFor=b.dataset.pho;$('heroIn').click()});
+  $('pBody').querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const x=fb(b.dataset.ren);if(!x)return;const it=b.closest('.item');const t=it.querySelector('.t');t.innerHTML=`<input class="tx" value="${esc(x.name)}" style="width:100%" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">`;const inp=t.querySelector('input');inp.focus();
+    b.textContent='Save';b.classList.add('acc');b.onclick=async()=>{const v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;const old=x.name;x.name=v;await put('buttons',x);logEvent('rename',{buttonId:x.id,from:old,to:v});await loadButtons();toast('Renamed');tModels()}});
   $('pBody').querySelectorAll('[data-delb]').forEach(b=>b.onclick=async()=>{const x=buttons.find(y=>y.id===b.dataset.delb);if(!x||!await ask('Delete "'+esc(x.name)+'"?','The button comes off her collection. Her recordings of it stay under Recordings.'))return;await del('buttons',x.id);logEvent('delete',{buttonId:x.id,word:x.name});await loadButtons();tModels()});
   $('mdAdd').onclick=()=>{const w=$('mdWord').value.trim();if(w)recordModel(w,$('mdAdd'))}};
 const recordModel=async(word,btn)=>{if(mrec){mrec.stop();return}let s;try{s=await getMic()}catch(e){toast('The microphone is not available here. Open the app from its own web address to record.');return}
@@ -670,7 +694,9 @@ const tExport=()=>{$('pBody').innerHTML=`<div class="sec"><h3>Export for her SLP
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});$('zipMsg').textContent='Done.';return}catch(e){}}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$('zipMsg').textContent='Saved '+name+' ('+Math.round(blob.size/1024)+' KB). If nothing happened, this preview blocks downloads; use the copy box below.'}catch(e){$('zipMsg').textContent='Could not build the file here. Use the copy box below.'}}};
 
-$('heroIn').onchange=async()=>{const f=$('heroIn').files[0];$('heroIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor='hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
+const photoPicked=async f=>{if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
+$('btnCam').onchange=()=>{const f=$('btnCam').files[0];$('btnCam').value='';photoPicked(f)};
+$('heroIn').onchange=async()=>{const f=$('heroIn').files[0];$('heroIn').value='';if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
 /* ============ boot ============ */
 (async()=>{await openDB();await loadSettings();await loadButtons();renderHome();(await all('models')).forEach(m=>modelCache.set(m.id,m));{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
