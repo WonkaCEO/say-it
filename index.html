@@ -340,7 +340,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 
 <!-- PARENT -->
 <section class="screen" id="parent">
-  <div id="pTop"><div id="pHead"><h1>Grown-ups</h1><button class="sm acc" id="pClose">Back to her stickers</button></div>
+  <div id="pTop"><div id="pHead"><h1>Grown-ups <small id="verTag" style="font-size:13px;color:var(--soft);font-weight:400"></small></h1><button class="sm acc" id="pClose">Back to her stickers</button></div>
   <nav id="tabs"></nav></div>
   <div id="pBody"></div>
 </section>
@@ -406,6 +406,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
+const APP_VERSION='0.15 (Dec 12)';
 const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
@@ -686,8 +687,8 @@ $('lockCancel').onclick=()=>$('lock').classList.remove('on');
 /* ============ parent area ============ */
 const TABS=[['progress','Progress'],['log','Quick log'],['models','Buttons & voices'],['recs','Recordings'],['settings','Settings'],['sync','Sync'],['export','Export']];
 let tab='progress';
-const openParent=()=>{stopAll();go('parent');renderTabs();renderTab()};
-$('pClose').onclick=toHome;
+const openParent=()=>{stopAll();$('verTag').textContent='v'+APP_VERSION;go('parent');renderTabs();renderTab()};
+$('pClose').onclick=async()=>{const k=$('kidIn');if(k){S.kidName=k.value.trim();await saveSettings()}toHome()};
 const renderTabs=()=>{$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderTab()};
 const renderTab=()=>({progress:tProgress,log:tLog,models:tModels,recs:tRecs,settings:tSettings,sync:tSync,export:tExport})[tab]();
@@ -802,13 +803,13 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Logging phase</label>${seg('phase',[['baseline','Baseline'],['app','Using the app']])}<p class="note">Spend one or two weeks on Baseline, logging real-world words before she starts the app, so you have something to compare against.</p></div>
    <div class="field"><label>Grown-up code (4 digits)</label><div class="row" style="justify-content:flex-start"><input class="tx" id="codeIn" inputmode="numeric" maxlength="4" placeholder="New code" style="width:160px"><button class="sm acc" id="codeSave">Save code</button></div></div>
    <div class="field"><label>Delete everything on this iPad</label><div><button class="sm red" id="wipe">Delete all buttons, recordings and logs</button></div></div></div>
-   <div class="sec"><h3>About this version</h3><p class="note">Alpha. Everything is saved on this iPad only. Syncing between her iPads is not in this version yet, so use one iPad for now, and export now and then as a backup.</p></div>`;
+   <div class="sec"><h3>About this version</h3><p class="note">Version ${APP_VERSION}. Turn on Sync (Sync tab) so everything is backed up.</p></div>`;
   $('pBody').querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.s,v=b.dataset.v;S[k]=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;if(k==='keepMic'&&!S[k])closeMic();saveSettings();if(k==='heroMode'){heroKey='';get('kv','hero').then(h=>{if(v!=='cartoon'&&!(h&&h.v)){toast('Choose a photo first');$('heroIn').click()}})}tSettings()});
-  $('kidIn').onchange=e=>{S.kidName=e.target.value.trim();saveSettings();toast('Saved')};
+  $('kidIn').oninput=e=>{S.kidName=e.target.value.trim();clearTimeout(window._kn);window._kn=setTimeout(saveSettings,400)};$('kidIn').onchange=e=>{S.kidName=e.target.value.trim();saveSettings();toast('Saved')};
   $('heroUp').onclick=()=>$('heroIn').click();
   $('voiceSel').onchange=e=>{S.voice=e.target.value;saveSettings();speak('apple')};
   $('ttsTest').onclick=()=>{window._ttsLast='not started';const t0=Date.now();speak('apple').then(()=>{loadVoices();const v=pickVoice();$('ttsDiag').textContent=`${window._ttsLast} · ${voices.length} voices · using ${v?v.name:'default'} · ${((Date.now()-t0)/1000).toFixed(1)}s · ${matchMedia('(display-mode: standalone)').matches?'home screen app':'Safari'}`})};
-  $('namesIn').onchange=e=>{S.names=e.target.value;saveSettings();toast('Saved')};
+  $('namesIn').oninput=e=>{S.names=e.target.value;clearTimeout(window._nn);window._nn=setTimeout(saveSettings,400)};$('namesIn').onchange=e=>{S.names=e.target.value;saveSettings();toast('Saved')};
   $('codeSave').onclick=()=>{const c=$('codeIn').value.trim();if(!/^\d{4}$/.test(c)){toast('Use 4 digits');return}S.code=c;saveSettings();$('codeIn').value='';toast('Code changed')};
   $('wipe').onclick=async()=>{if(!await ask('Delete everything?','This removes every sticker, photo, recording, model voice and log on this iPad, and on her other iPads and the backup if sync is on. It cannot be undone. Export first if you want a copy.'))return;for(const s of['buttons','recs','events','logs','models']){for(const r of await rawAll(s))await del(s,r.id)}recById.clear();modelCache.clear();unpCount=0;await loadButtons();toast('Deleted');tSettings()}};
 
