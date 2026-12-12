@@ -346,7 +346,7 @@ const ICON={
  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:28px;height:28px;vertical-align:-6px;margin-right:8px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'};
 const cb=(id,cls,icon,label)=>`<button class="cb ${cls}" id="${id}"><span class="c">${icon}</span>${label}</button>`;
 
-const newDraft=()=>{draft={id:uid(),name:'',src:null,photo:null,fresh:true};$('nameIn').value='';nameState();go('name');setTimeout(()=>$('nameIn').focus(),80)};
+const newDraft=()=>{draft={id:uid(),name:'',src:null,photo:null,fresh:true};CR.cv=null;$('nameIn').value='';nameState();go('name');setTimeout(()=>$('nameIn').focus(),80)};
 const nameState=()=>{const v=$('nameIn').value.trim();$('nameNext').disabled=!v;$('nameClr').hidden=!$('nameIn').value};
 $('nameIn').oninput=nameState;
 $('nameClr').onclick=()=>{$('nameIn').value='';nameState();$('nameIn').focus()};
@@ -388,7 +388,7 @@ const renderPhoto=()=>{const has=!!CR.cv&&!!draft.src;$('photoTitle').textConten
   $('photoBtns').innerHTML=has?'<button class="pill ghost" id="retake">Retake</button><button class="pill" id="usePh">Use &#8250;</button>':`<button class="pill" id="snap">${ICON.cam}Take picture</button>`;
   const sn=$('snap'),rt=$('retake'),us=$('usePh');if(sn)sn.onclick=()=>$('camIn').click();if(rt)rt.onclick=()=>$('camIn').click();if(us)us.onclick=useDraft;
   if(has)requestAnimationFrame(()=>layoutCrop())};
-$('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open. Try again.');return}draft.src=true;renderPhoto();setSrc(cv)};
+$('camIn').onchange=async()=>{const f=$('camIn').files[0];$('camIn').value='';if(!f)return;const cv=await loadSrc(f);if(!cv){toast('That picture did not open. Try again.');return}draft.src=true;CR.cv=cv;renderPhoto();setSrc(cv)};
 const useDraft=async()=>{draft.photo=await cropBlob();draft.photoV=uid();const b={id:draft.id,name:draft.name,photo:draft.photo,fresh:true,voiced:false,recId:null};startSay(b,{fresh:true})};
 const persistDraft=async b=>{if(!b.fresh)return;const rec={id:b.id,name:b.name,photo:b.photo,createdAt:Date.now(),voiced:false,recId:null};await put('buttons',rec);logEvent('create',{buttonId:b.id});delete b.fresh;b.createdAt=rec.createdAt;draft=null};
 
