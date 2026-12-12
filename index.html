@@ -13,12 +13,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f6f7f9,#14161a);--card:light-dark(#ffffff,#1f232a);--ink:light-dark(#1b2330,#e9edf2);--soft:light-dark(#6b7686,#9aa5b4);
---line:light-dark(#dfe3e9,#333a44);--acc:light-dark(#5b4bd6,#a597ff);--accSoft:light-dark(#e9e5fb,#2d2850);--band:light-dark(#efe9fb,#231f36);--peach:light-dark(#ffe9dc,#3a2a24);--warn:light-dark(#b45309,#f59e0b);}
-:root{--glow:91,75,214}
+--bg:light-dark(#fbf8ff,#14121a);--card:light-dark(#ffffff,#1f232a);--ink:light-dark(#1b2330,#e9edf2);--soft:light-dark(#6b7686,#9aa5b4);
+--line:light-dark(#dfe3e9,#333a44);--acc:light-dark(#7c3aed,#c4a1ff);--accSoft:light-dark(#f1e8ff,#2e2150);--band:light-dark(#f5edff,#231a36);--pink:#ec4899;--gold:#f59e0b;--teal:#0ea5a4;--peach:light-dark(#ffe9dc,#3a2a24);--warn:light-dark(#b45309,#f59e0b);}
+:root{--glow:168,85,247}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -226,6 +226,39 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 .tile .star{position:absolute;top:6px;right:8px;color:#f59e0b;font-size:22px;text-shadow:0 1px 2px rgba(0,0,0,.3)}.tile{position:relative}
 #setup{align-items:center;overflow-y:auto}
 .setupbox{background:var(--card);border-radius:28px;padding:32px;max-width:720px;width:100%;margin:auto;display:flex;flex-direction:column;gap:6px}
+
+/* ---- jewel-tone, sparkly look (original art) ---- */
+.big,#hello,h1,h2,#sayWord,.act,.pill,.tile b,.sgTitle,#bkTitle{font-family:"Fredoka","Atkinson Hyperlegible",system-ui,sans-serif;font-weight:600}
+#hero{background:linear-gradient(135deg,light-dark(#ff6fb1,#7a1d52),light-dark(#a855f7,#4c1d95) 55%,light-dark(#6366f1,#1e1b6b));color:#fff;overflow:hidden}
+#hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%23fff'%3E%3Cpath d='M20 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3Cpath d='M110 40l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z'/%3E%3Ccircle cx='70' cy='100' r='2'/%3E%3Ccircle cx='140' cy='120' r='1.5'/%3E%3Cpath d='M40 120l1.2 3.6 3.6 1.2-3.6 1.2-1.2 3.6-1.2-3.6-3.6-1.2 3.6-1.2z'/%3E%3Ccircle cx='150' cy='20' r='1.5'/%3E%3C/g%3E%3C/svg%3E")}
+#hero>*{position:relative}#lockdot{position:absolute}
+#heroSub{color:rgba(255,255,255,.9)}
+#heroPic{border-color:rgba(255,255,255,.85);box-shadow:0 0 0 6px rgba(255,255,255,.25),0 10px 30px rgba(60,0,90,.35)}
+#heroAsk{color:#fff;opacity:.9}
+#acts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:760px}
+.act{box-shadow:0 6px 18px rgba(60,0,90,.18)}
+.act.make{background:#fff;color:#6d28d9}.act.make .ai{background:#f3e8ff;color:#7c3aed}
+.act.listen{background:#fff7e0;color:#92400e}.act.listen .ai{background:var(--gold);color:#fff}
+.act.listen.on .ai{background:#b45309}
+.act.songs{background:#e0fbf8;color:#115e59}.act.songs .ai{background:var(--teal);color:#fff}
+.tile{border:3px solid var(--jc,#a855f7);box-shadow:0 3px 0 var(--jc,#a855f7)}
+.tile:nth-child(5n+1){--jc:#ec4899}.tile:nth-child(5n+2){--jc:#a855f7}.tile:nth-child(5n+3){--jc:#06b6d4}.tile:nth-child(5n+4){--jc:#f59e0b}.tile:nth-child(5n+5){--jc:#10b981}
+.tile.quiet{--jc:var(--line)}
+.tile.alive{animation:alive .7s}
+@keyframes alive{0%{transform:scale(1)}25%{transform:scale(1.12) rotate(-2deg);box-shadow:0 0 30px 8px var(--jc)}60%{transform:scale(.98) rotate(1deg)}100%{transform:scale(1)}}
+#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:30}
+#songs.on{display:flex;flex-direction:column;overflow:hidden}
+.sgTitle{font-size:28px}
+#sgBody{flex:1;overflow-y:auto;padding-top:16px}
+#sgGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;padding-bottom:24px}
+.song{background:var(--card);border-radius:22px;overflow:hidden;text-align:left;border:3px solid var(--jc,#a855f7);display:flex;flex-direction:column}
+.song:nth-child(5n+1){--jc:#ec4899}.song:nth-child(5n+2){--jc:#a855f7}.song:nth-child(5n+3){--jc:#06b6d4}.song:nth-child(5n+4){--jc:#f59e0b}.song:nth-child(5n+5){--jc:#10b981}
+.song img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--bg)}
+.song b{padding:10px 14px 14px;font-size:19px;line-height:1.2;font-family:"Fredoka",sans-serif}
+#player{background:rgba(20,8,40,.92);z-index:35}
+.pbox{width:min(1000px,96vw);display:flex;flex-direction:column;gap:14px;align-items:center}
+#ytWrap{width:100%;aspect-ratio:16/9;max-height:76dvh;border-radius:18px;overflow:hidden;background:#000}
+#ytWrap iframe,#yt{width:100%;height:100%;border:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -264,6 +297,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
       <div id="acts">
         <button class="act make" id="makeBtn"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Make a new sticker</button>
         <button class="act listen" id="listenBtn"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span id="listenLab">Hear my stickers</span></button>
+        <button class="act songs" id="songsBtn" hidden><span class="ai"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 18.5a2.5 2.5 0 1 1-2-2.45V5l11-2v12.5a2.5 2.5 0 1 1-2-2.45V7.3L9 8.6z"/></svg></span>Songs</button>
       </div>
     </div>
   </div>
@@ -292,6 +326,16 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
     <button class="pill" id="suGo" style="align-self:flex-start;margin-top:10px">Start</button>
   </div>
 </section>
+
+<!-- SONGS -->
+<section class="screen" id="songs">
+  <div class="top"><button class="nav" id="sgBack">&#8249; Home</button><b class="sgTitle">Songs</b><span style="width:90px"></span></div>
+  <div id="sgBody"><div id="sgGrid"></div></div>
+</section>
+<div class="sheet" id="player"><div class="pbox">
+  <div id="ytWrap"><div id="yt"></div></div>
+  <div class="row" style="justify-content:space-between;width:100%"><span id="pTime" class="note" style="color:#fff"></span><button class="pill" id="pDone">Back to my stickers</button></div>
+</div></div>
 
 <!-- BOOKS -->
 <section class="screen" id="books">
@@ -374,6 +418,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
 
 <input type="file" id="heroIn" accept="image/*" hidden>
 <input type="file" id="btnCam" accept="image/*" capture="environment" hidden>
+<canvas id="fx" aria-hidden="true"></canvas>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -407,8 +452,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.16 (Dec 12)';
-const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,kidName:'',heroMode:'cartoon'};
+const APP_VERSION='0.17 (Dec 12)';
+const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
 const loadSettings=async()=>{const r=await get('kv','settings');if(r)S={...DEF,...r.v};else firstRun=true};
@@ -448,7 +493,7 @@ const speak=text=>new Promise(res=>{if(!('speechSynthesis' in window)){toast('Th
    setTimeout(fin,5000+text.length*150)}catch(e){res()}});
 const modelKey=n=>'m:'+n.trim().toLowerCase();
 const modelCache=new Map();
-const playModel=name=>{const m=modelCache.get(modelKey(name));if(m&&m.blob)return playBlob(m.blob,'model'+m.id+m.t);return speak(name)};
+const playModel=name=>{const m=modelCache.get(modelKey(name));if(m&&m.blob)return playBlob(m.blob,'model'+m.id+m.t);if(S.sing&&singLevel()>0)return singModel(name);return speak(name)};
 const recMime=()=>{if(!window.MediaRecorder)return'';for(const t of['audio/mp4','audio/webm;codecs=opus','audio/webm'])try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return''};
 const extFor=m=>/mp4|m4a|aac/.test(m)?'m4a':/webm/.test(m)?'webm':/quicktime|mov/.test(m)?'mov':/mpeg/.test(m)?'mp3':/wav/.test(m)?'wav':'bin';
 const analyzeBlob=async blob=>{try{const buf=await blob.arrayBuffer();const a=ac();const ab=await new Promise((r,j)=>a.decodeAudioData(buf,r,j));const d=ab.getChannelData(0);let pk=0,sum=0,n=0,w=Math.floor(ab.sampleRate*0.03);for(let i=0;i<d.length;i+=w){let s=0;for(let k=i;k<Math.min(i+w,d.length);k++)s+=d[k]*d[k];const r=Math.sqrt(s/w);if(r>pk)pk=r;if(r>0.02){sum+=r;n++}}return{peak:pk,avg:n?sum/n:0,dur:Math.round(ab.duration*1000)}}catch(e){return{peak:null,avg:null,dur:null}}};
@@ -486,7 +531,7 @@ const renderHome=()=>{const V=vis(),o=V.filter(b=>!b.voiced),q=$('find').value.t
   const shown=q?V.filter(b=>b.name.toLowerCase().includes(q)):tdy;
   const older=V.filter(b=>dayKey(b.createdAt)!==today()).length;
   $('booksBtn').hidden=!older;$('booksLab').textContent='My sticker books';$('findRow').hidden=V.length<6;
-  $('listenBtn').hidden=!shown.some(b=>b.voiced);$('acts').style.gridTemplateColumns=$('listenBtn').hidden?'minmax(0,1fr)':'';
+  $('listenBtn').hidden=!shown.some(b=>b.voiced);$('songsBtn').hidden=S.songsCorner===false;$('acts').style.gridTemplateColumns='';
   $('waitSec').hidden=!o.length||!!q;$('waitRow').innerHTML=o.slice(0,40).map(tileH).join('');
   const fav=V.filter(b=>b.fav);$('favSec').hidden=!fav.length||!!q;$('favRow').innerHTML=fav.map(tileH).join('');
   $('mineH').firstChild.textContent=q?'Found ':'Today ';$('count').textContent=shown.length?String(shown.length):'';
@@ -529,7 +574,7 @@ HB.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t)re
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>HB.addEventListener(ev,()=>{if(holdT!=='fired')clearTimeout(holdT)}));
 HB.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;if(holdT==='fired'){holdT=null;return}const b=buttons.find(x=>x.id===t.dataset.id);if(!b)return;stopAll();
   if(!b.voiced){startSay(b,{});return}
-  t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce');const r=recById.get(b.recId);logEvent('replay',{buttonId:b.id});if(r)playBlob(r.blob,'r'+r.id)});};
+  const r=recById.get(b.recId);logEvent('replay',{buttonId:b.id});const wait=comeAlive(t);if(!wait){t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce')}if(r){if(wait)setTimeout(()=>playBlob(r.blob,'r'+r.id),wait);else playBlob(r.blob,'r'+r.id)}});};
 wire($('homeBody'));wire($('bkBody'));
 const openMenu=b=>{logEvent('menu',{buttonId:b.id});$('tmImg').src=purl(b);$('tmName').textContent=b.name;
   const main=()=>{$('tmBody').innerHTML=`<button class="pill" id="tmSay">${b.voiced?'Say it again':'Say it'}</button><button class="pill ghost" id="tmRen">Change name</button><button class="pill ghost" id="tmPho">Change photo</button><button class="pill ghost" id="tmFav">${b.fav?'&#9733; Take off favorites':'&#9734; Add to favorites'}</button><button class="link" id="tmX">Cancel</button>`;
@@ -629,7 +674,7 @@ let cur=null,unpCount=0;
 const photoUrl=b=>b.fresh?b.photoURL:purl(b);
 const startSay=(b,opt)=>{ // must be called straight from a tap so iOS lets the voice play
   stopMic();let modelFirst=S.model==='on'||(S.model==='auto'&&unpCount<S.fadeN);if(opt.rerecord)modelFirst=false;
-  cur={b,opt,phase:'ready',modelHeard:false,modelFirst,t0:performance.now(),help:0,tries:0};
+  cur={b,opt,phase:'ready',modelHeard:false,singLvl:singLevel(),modelFirst,t0:performance.now(),help:0,tries:0};
   $('sticker').src=photoUrl(b);$('sayWord').textContent=b.name;$('saySteps').style.visibility=b.fresh?'visible':'hidden';$('sayCancel').style.visibility=b.fresh?'visible':'hidden';
   go('say');sayUI();
   if(modelFirst)hearIt(true)};
@@ -663,16 +708,16 @@ const finishRec=()=>{const c=cur;if(!rec||!c||c.stopping)return;c.stopping=true;
   r.onstop=()=>{c.blob=new Blob(chunks,{type:c.mime});c.key=uid();c.meta={latency:c.first!=null?Math.round(c.first-c.t0):null,peak:c.peak,avg:c.n?c.sum/c.n:0,dur:c.first!=null?Math.round(end-c.first):null};stopMic();toReview()};try{r.stop()}catch(e){stopMic();toReview()}};
 $('recIn').onchange=async()=>{const f=$('recIn').files[0];$('recIn').value='';if(!f||!cur)return;cur.blob=f;cur.key=uid();cur.mime=f.type||'video/quicktime';cur.fallback=true;const an=await analyzeBlob(f);cur.meta={latency:null,peak:an.peak,avg:an.avg,dur:an.dur};toReview()};
 const toReview=()=>{const c=cur;if(!c)return;c.phase='review';const sk=$('sticker');sk.style.transform='';sk.style.boxShadow='';sayUI();if(c.blob)setTimeout(()=>playBlob(c.blob,'tmp'+c.key),150)};
-const keep=async()=>{const c=cur,b=c.b,m=c.meta||{};await persistDraft(b);  const r={id:uid(),buttonId:b.id,word:b.name,blob:c.blob,mime:c.mime,createdAt:Date.now(),prompted:!!c.modelHeard,modelFirst:!!c.modelFirst,help:c.help,latency:m.latency,peak:m.peak,avg:m.avg,dur:m.dur,tries:c.tries,rerecord:!!c.opt.rerecord,fallback:!!c.fallback,kept:true};
+const keep=async()=>{const c=cur,b=c.b,m=c.meta||{};await persistDraft(b);  const r={id:uid(),buttonId:b.id,word:b.name,blob:c.blob,mime:c.mime,createdAt:Date.now(),prompted:!!c.modelHeard,modelFirst:!!c.modelFirst,help:c.help,latency:m.latency,peak:m.peak,avg:m.avg,dur:m.dur,tries:c.tries,sung:!!(S.sing&&c.modelHeard&&c.singLvl>0),singLevel:c.singLvl||0,rerecord:!!c.opt.rerecord,fallback:!!c.fallback,kept:true};
   await put('recs',r);recById.set(r.id,r);if(!r.prompted)unpCount++;const saved=await get('buttons',b.id)||b;saved.voiced=true;saved.recId=r.id;saved.voicedAt=saved.voicedAt||Date.now();await put('buttons',saved);await loadButtons();cur=null;showDone(saved,r)};
 const toHome=async()=>{await loadButtons();renderHome();go('home')};
 
 /* ============ done ============ */
 const showDone=async(b,r)=>{const names=S.names.split(',').map(s=>s.trim()).filter(Boolean);const card=names.length&&Math.random()*100<S.showCard;
-  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(names[Math.floor(Math.random()*names.length)])}</p></div>`:'')+'<button class="pill" id="doneOk">Done</button>';
+  $('doneBox').innerHTML=`<button class="tile drop" id="doneTile"><img src="${purl(b)}" alt=""><b>${esc(b.name)}</b></button>`+(card?`<div id="showCard"><img src="${purl(b)}" alt=""><p>Go show ${esc(names[Math.floor(Math.random()*names.length)])}</p></div>`:'')+(S.songReward?'<div class="row"><button class="pill ghost" id="songTime">&#9835; Song time</button><button class="pill" id="doneOk">Done</button></div>':'<button class="pill" id="doneOk">Done</button>');
   if(card)logEvent('show_card',{buttonId:b.id});
-  go('done');setTimeout(()=>playBlob(r.blob,'r'+r.id),450);
-  $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};$('doneOk').onclick=toHome};
+  go('done');setTimeout(()=>{const dt=$('doneTile');if(dt)sparkle(dt);chime();setTimeout(()=>playBlob(r.blob,'r'+r.id),250)},450);
+  $('doneTile').onclick=()=>{logEvent('replay',{buttonId:b.id});playBlob(r.blob,'r'+r.id)};$('doneOk').onclick=toHome;const st=$('songTime');if(st)st.onclick=async()=>{await loadSongs();const L=songs.filter(x=>x.on&&!x.broken);if(!L.length){toHome();return}logEvent('song_reward');await toHome();playSong(L[Math.floor(Math.random()*L.length)].vid,Math.min(S.songMax||90,60))}};
 
 /* ============ parent lock ============ */
 let lockT=0,lockRaf=0;const ring=$('lockring');
@@ -690,13 +735,13 @@ $('lockCancel').onclick=()=>{afterLock=null;$('lock').classList.remove('on')};
 $('heroAsk').onclick=()=>{afterLock=()=>{photoBack='home';setupPhoto=false;$('heroIn').click()};openLock()};
 
 /* ============ parent area ============ */
-const TABS=[['progress','Progress'],['log','Quick log'],['models','Buttons & voices'],['recs','Recordings'],['settings','Settings'],['sync','Sync'],['export','Export']];
+const TABS=[['progress','Progress'],['log','Quick log'],['models','Buttons & voices'],['recs','Recordings'],['settings','Settings'],['songs','Songs'],['sync','Sync'],['export','Export']];
 let tab='progress';
 const openParent=()=>{stopAll();$('verTag').textContent='v'+APP_VERSION;go('parent');renderTabs();renderTab()};
 $('pClose').onclick=async()=>{const k=$('kidIn');if(k){S.kidName=k.value.trim();await saveSettings()}toHome()};
 const renderTabs=()=>{$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderTab()};
-const renderTab=()=>({progress:tProgress,log:tLog,models:tModels,recs:tRecs,settings:tSettings,sync:tSync,export:tExport})[tab]();
+const renderTab=()=>({progress:tProgress,log:tLog,models:tModels,recs:tRecs,settings:tSettings,songs:tSongs,sync:tSync,export:tExport})[tab]();
 
 const weekStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return d.getTime()};
 const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
@@ -712,6 +757,7 @@ const tProgress=async()=>{const [recs,evs,logs]=await Promise.all([all('recs'),a
    ['Real-world words, unprompted','From your quick log. The one that matters most.',rwU.map(a=>a.length),v=>v,'n',rwU],
    ['Real-world words, prompted','From your quick log',rwP.map(a=>a.length),v=>v,'n',rwP],
    ['Unprompted in the app','Said it before hearing the model',unp.map(a=>a.length),v=>v,'n'],
+   ['Sung attempts','Kept recordings made in Sing it mode',kept.map(a=>a.filter(r=>r.sung).length),v=>v,'n'],
    ['Share unprompted','Of recordings kept that week',kept.map((a,i)=>a.length?Math.round(100*unp[i].length/a.length):null),v=>v+'%','p'],
    ['Voicing rate','New buttons that now have her voice',made.map((a,i)=>a.length?Math.round(100*voicedNew[i]/a.length):null),v=>v+'%','p'],
    ['Time to first sound','Median seconds; lower is faster',lat.map(a=>median(a)),v=>v.toFixed(1)+'s','s'],
@@ -799,6 +845,11 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Fade after this many unprompted attempts</label>${seg('fadeN',[[3,'3'],[5,'5'],[10,'10'],[20,'20']])}</div>
    <div class="field"><label>Computer voice</label><select class="tx" id="voiceSel"><option value="">Automatic</option>${en.map(v=>`<option ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
    <div class="field"><label>Test the computer voice</label><div class="row" style="justify-content:flex-start"><button class="sm acc" id="ttsTest">Say "apple"</button><span class="note" id="ttsDiag"></span></div></div>
+   <div class="field"><label>Sing it</label>${seg('sing',[['false','Off'],['true','On']])}<p class="note">On: the model sings the sticker's name to a familiar tune and she can sing it back. Sung attempts count fully. Keep it off during the baseline weeks. A voice you record under Buttons &amp; voices always plays instead, so you can sing words yourself.</p></div>
+   <div class="field"><label>Tune</label>${seg('tune',Object.entries(TUNES).map(([k,t])=>[k,t.name]))}<div style="margin-top:8px"><button class="sm" id="singTry">Hear it sing "apple"</button></div></div>
+   <div class="field"><label>Move from singing to speaking</label>${seg('singFade',[['true','On'],['false','Off']])}<p class="note">On: after every ${S.singFadeN} sung attempts, the tune gets shorter, until it is just the spoken word. Now at ${['spoken','last 2 notes','last 4 notes','full tune'][singLevel()]||'full tune'}${S.sing?'':' (when on)'}.</p></div>
+   <div class="field"><label>Shorten the tune after this many sung attempts</label>${seg('singFadeN',[[5,'5'],[10,'10'],[20,'20'],[40,'40']])}</div>
+   <div class="field"><label>Sparkles and chime when she taps a sticker</label>${seg('alive',[['true','On'],['false','Off']])}</div>
    <div class="field"><label>Keep the microphone ready</label>${seg('keepMic',[['true','On'],['false','Off']])}<p class="note">On: the iPad asks for the microphone once each time the app is opened. Turn it off only if the computer voice goes quiet after a recording.</p></div>
    <div class="field"><label>Computer voice speed</label>${seg('rate',[[0.7,'Slow'],[0.85,'Relaxed'],[1,'Normal']])}</div></div>
    <div class="sec"><h3>"Go show" card</h3>
@@ -810,6 +861,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
    <div class="field"><label>Delete everything on this iPad</label><div><button class="sm red" id="wipe">Delete all buttons, recordings and logs</button></div></div></div>
    <div class="sec"><h3>About this version</h3><p class="note">Version ${APP_VERSION}. Turn on Sync (Sync tab) so everything is backed up.</p></div>`;
   $('pBody').querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.s,v=b.dataset.v;S[k]=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;if(k==='keepMic'&&!S[k])closeMic();saveSettings();if(k==='heroMode'){heroKey='';get('kv','hero').then(h=>{if(v!=='cartoon'&&!(h&&h.v)){toast('Choose a photo first');$('heroIn').click()}})}tSettings()});
+  $('singTry').onclick=()=>{const was=S.sing;S.sing=true;singModel('apple').then(()=>{S.sing=was})};
   $('kidIn').oninput=e=>{S.kidName=e.target.value.trim();clearTimeout(window._kn);window._kn=setTimeout(saveSettings,400)};$('kidIn').onchange=e=>{S.kidName=e.target.value.trim();saveSettings();toast('Saved')};
   $('heroUp').onclick=()=>$('heroIn').click();
   $('voiceSel').onchange=e=>{S.voice=e.target.value;saveSettings();speak('apple')};
@@ -820,7 +872,7 @@ const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
 
 const csvCell=v=>{const s=v==null?'':String(v);return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const buildCSVs=async()=>{const [recs,logs,evs]=await Promise.all([all('recs'),all('logs'),all('events')]);
-  const r=[['date','time','word','prompted','model_played_first','help_taps','seconds_to_first_sound','peak_loudness_0_100','avg_loudness_0_100','seconds_long','retries','self_rerecord','audio_file']].concat(recs.filter(x=>x.kept).sort((a,b)=>a.createdAt-b.createdAt).map(x=>{const d=new Date(x.createdAt);return[dayKey(x.createdAt),d.toTimeString().slice(0,5),x.word,x.prompted?'yes':'no',x.modelFirst?'yes':'no',x.help,x.latency!=null?(x.latency/1000).toFixed(2):'',x.peak!=null?Math.round(Math.min(100,x.peak/0.5*100)):'',x.avg!=null?Math.round(Math.min(100,x.avg/0.5*100)):'',x.dur!=null?(x.dur/1000).toFixed(2):'',x.tries,x.rerecord?'yes':'no',audioName(x)]}));
+  const r=[['date','time','word','prompted','model_played_first','help_taps','seconds_to_first_sound','peak_loudness_0_100','avg_loudness_0_100','seconds_long','retries','self_rerecord','sung','audio_file']].concat(recs.filter(x=>x.kept).sort((a,b)=>a.createdAt-b.createdAt).map(x=>{const d=new Date(x.createdAt);return[dayKey(x.createdAt),d.toTimeString().slice(0,5),x.word,x.prompted?'yes':'no',x.modelFirst?'yes':'no',x.help,x.latency!=null?(x.latency/1000).toFixed(2):'',x.peak!=null?Math.round(Math.min(100,x.peak/0.5*100)):'',x.avg!=null?Math.round(Math.min(100,x.avg/0.5*100)):'',x.dur!=null?(x.dur/1000).toFixed(2):'',x.tries,x.rerecord?'yes':'no',x.sung?'yes':'no',audioName(x)]}));
   const l=[['date','time','kind','word','phase']].concat(logs.sort((a,b)=>a.t-b.t).map(x=>[dayKey(x.t),new Date(x.t).toTimeString().slice(0,5),x.kind,x.word||'',x.phase||'']));
   const e=[['date','time','event','word']].concat(evs.sort((a,b)=>a.t-b.t).map(x=>{const b=buttons.find(y=>y.id===x.buttonId);return[dayKey(x.t),new Date(x.t).toTimeString().slice(0,5),x.type,b?b.name:'']}));
   const j=a=>a.map(row=>row.map(csvCell).join(',')).join('\n');return{recs,rec:j(r),log:j(l),ev:j(e)}};
@@ -838,6 +890,91 @@ const tExport=()=>{$('pBody').innerHTML=`<div class="sec"><h3>Export for her SLP
 const photoPicked=async f=>{if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
 $('btnCam').onchange=()=>{const f=$('btnCam').files[0];$('btnCam').value='';photoPicked(f)};
 $('heroIn').onchange=async()=>{const f=$('heroIn').files[0];$('heroIn').value='';if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
+/* ============ sparkle, chime, singing ============ */
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fx=$('fx'),fxc=fx.getContext('2d');let parts=[],fxRaf=0;
+const JEWEL=['#ec4899','#a855f7','#06b6d4','#f59e0b','#10b981','#f43f5e','#fde047'];
+const sizeFx=()=>{const d=devicePixelRatio||1;fx.width=innerWidth*d;fx.height=innerHeight*d;fxc.setTransform(d,0,0,d,0,0)};sizeFx();addEventListener('resize',sizeFx);
+const star=(x,y,r,rot)=>{fxc.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5,rr=i%2?r*0.45:r;fxc.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}fxc.closePath();fxc.fill()};
+const sparkle=el=>{if(reduceMotion||S.alive===false)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<34;i++){const a=Math.random()*Math.PI*2,v=2+Math.random()*5;parts.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,r:5+Math.random()*8,c:JEWEL[i%JEWEL.length],rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:1,shape:i%3?'star':'dot'})}
+  if(!fxRaf)fxRaf=requestAnimationFrame(fxTick)};
+const fxTick=()=>{fxc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.vx*=0.98;p.rot+=p.vr;p.life-=0.018;fxc.globalAlpha=Math.max(0,p.life);fxc.fillStyle=p.c;if(p.shape==='star')star(p.x,p.y,p.r,p.rot);else{fxc.beginPath();fxc.arc(p.x,p.y,p.r*0.4,0,7);fxc.fill()}}
+  fxc.globalAlpha=1;fxRaf=parts.length?requestAnimationFrame(fxTick):0;if(!parts.length)fxc.clearRect(0,0,innerWidth,innerHeight)};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const tone=(m,dur,vol=0.18,when=0)=>{const a=ac();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain();o.type='sine';o2.type='triangle';o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*2;
+  const g2=a.createGain();g2.gain.value=0.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.start(t);o2.start(t);o.stop(t+dur+0.05);o2.stop(t+dur+0.05)};
+const chime=()=>{if(S.alive===false)return;[[76,0],[79,0.09],[84,0.18]].forEach(([m,w])=>tone(m,0.5,0.12,w))};
+const comeAlive=el=>{if(S.alive===false)return 0;el.classList.remove('alive');void el.offsetWidth;el.classList.add('alive');sparkle(el);chime();return 260};
+
+const TUNES={twinkle:{name:'Twinkle, Twinkle',n:[60,60,67,67,69,69,67],d:[1,1,1,1,1,1,2]},
+  birthday:{name:'Happy Birthday',n:[60,60,62,60,65,64],d:[.75,.25,1,1,1,2]},
+  mary:{name:'Mary Had a Little Lamb',n:[64,62,60,62,64,64,64],d:[1,1,1,1,1,1,2]},
+  row:{name:'Row, Row, Row Your Boat',n:[60,60,60,62,64],d:[1,1,.75,.25,2]}};
+const syllables=w=>{const out=[];for(const word of w.toLowerCase().split(/\s+/).filter(Boolean)){const m=word.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/g);out.push(...(m&&m.join('')===word?m:[word]))}return out.length?out:[w]};
+const sungCount=()=>[...recById.values()].filter(r=>r.kept&&r.sung).length;
+const singLevel=()=>{if(!S.sing)return 0;if(!S.singFade)return 3;return Math.max(0,3-Math.floor(sungCount()/Math.max(1,S.singFadeN)))};
+const singModel=name=>new Promise(async res=>{const t=TUNES[S.tune]||TUNES.twinkle,lvl=singLevel();let n=t.n.map((m,i)=>[m,t.d[i]]);if(lvl===2)n=n.slice(-4);if(lvl===1)n=n.slice(-2);
+  const syl=syllables(name),off=(syl.length-(n.length%syl.length))%syl.length,beat=0.42;
+  for(let i=0;i<n.length;i++){const [m,d]=n[i];tone(m,d*beat*1.1,0.1);const sy=syl[(i+off)%syl.length];
+    await new Promise(r=>{try{const u=new SpeechSynthesisUtterance(sy);u.pitch=Math.min(2,Math.max(0.5,1+(m-64)/14));u.rate=1.15;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}let done=false;const fin=()=>{if(!done){done=true;r()}};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,Math.max(d*beat*1000,350)+600)}catch(e){r()}});
+    await new Promise(r=>setTimeout(r,Math.max(0,d*beat*1000-250)))}
+  res()});
+
+/* ============ songs ============ */
+const DEFAULT_SONGS=[
+ {vid:'L0MK7qz13bU',title:'Let It Go (Frozen)'},
+ {vid:'ZrX1XKtShSI',title:'For the First Time in Forever (Frozen)'},
+ {vid:'cPAbx5kgCJo',title:"How Far I'll Go (Moana)"},
+ {vid:'kRXmAIHYQR4',title:'When Will My Life Begin? (Tangled)'},
+ {vid:'cFV6IsKqY04',title:'Part of Your World (The Little Mermaid)'},
+ {vid:'LzxYzv5lf_A',title:'Reflection (Mulan)'},
+ {vid:'BjDYXRFTPQk',title:'Bibbidi-Bobbidi-Boo (Cinderella)'},
+ {vid:'2Q-Vn6pRA5I',title:'A Dream Is a Wish Your Heart Makes (Cinderella)'},
+ {vid:'o8vbbHuuDvA',title:'Someday My Prince Will Come (Snow White)'},
+ {vid:'Z7a5RLClkJ0',title:'Wind in My Hair (Tangled)'},
+ {vid:'ErY3eeRFTFg',title:'Surface Pressure (Encanto)'},
+ {vid:'bvWRMAU6V-c',title:"We Don't Talk About Bruno (Encanto)"}];
+let songs=null;
+const loadSongs=async()=>{const r=await get('kv','songs');songs=r&&Array.isArray(r.v)?r.v:DEFAULT_SONGS.map(x=>({...x,on:true}));return songs};
+const saveSongs=()=>put('kv',{id:'songs',v:songs});
+const thumb=vid=>`https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg`;
+const openSongs=async()=>{stopAll();await loadSongs();const L=songs.filter(x=>x.on&&!x.broken);$('sgGrid').innerHTML=L.map(x=>`<button class="song" data-vid="${esc(x.vid)}"><img src="${thumb(x.vid)}" alt="" loading="lazy"><b>${esc(x.title)}</b></button>`).join('')||'<p class="note">No songs turned on. A grown-up can add some in Grown-ups › Songs.</p>';go('songs')};
+$('songsBtn').onclick=openSongs;$('sgBack').onclick=()=>toHome();
+$('sgGrid').onclick=e=>{const b=e.target.closest('.song');if(b)playSong(b.dataset.vid,S.songMax||90)};
+let ytReady=null,ytP=null,songT=0,songEnd=0;
+const loadYT=()=>ytReady||(ytReady=new Promise((res,rej)=>{if(window.YT&&YT.Player)return res();window.onYouTubeIframeAPIReady=()=>res();const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=rej;document.head.appendChild(sc)}));
+const closeSong=()=>{clearInterval(songT);songT=0;try{ytP&&ytP.destroy()}catch(e){}ytP=null;$('ytWrap').innerHTML='<div id="yt"></div>';$('player').classList.remove('on')};
+const playSong=async(vid,limit)=>{logEvent('song',{vid});$('player').classList.add('on');$('pTime').textContent='Loading…';
+  try{await loadYT()}catch(e){$('pTime').textContent='Songs need the internet.';return}
+  ytP=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:vid,playerVars:{rel:0,playsinline:1,modestbranding:1,iv_load_policy:3,fs:0,autoplay:1},
+    events:{onReady:e=>{try{e.target.playVideo()}catch(x){}songEnd=Date.now()+limit*1000;clearInterval(songT);songT=setInterval(()=>{const left=Math.max(0,Math.round((songEnd-Date.now())/1000));
+      if(ytP&&ytP.getPlayerState&&ytP.getPlayerState()!==1)songEnd+=1000;
+      $('pTime').textContent=left>0?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`:'';
+      if(left<=3&&ytP&&ytP.setVolume)ytP.setVolume(Math.max(0,left*30));if(left<=0)closeSong()},1000)},
+     onStateChange:e=>{if(e.data===0)closeSong()},
+     onError:async e=>{if(e.data===101||e.data===150||e.data===100){const s2=(songs||[]).find(x=>x.vid===vid);if(s2){s2.broken=true;saveSongs()}}toast("This song can't play here. Try another.");closeSong();if($('songs').classList.contains('on'))openSongs()}}})};
+$('pDone').onclick=closeSong;
+const ytId=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)||String(u).match(/^([\w-]{11})$/);return m?m[1]:null};
+
+const tSongs=async()=>{await loadSongs();
+  $('pBody').innerHTML=`<div class="sec"><h3>Songs</h3><p class="note">Official Disney videos from YouTube, played inside the app. Nothing is downloaded. Each song stops after the time limit and goes back to her stickers, so it doesn't turn into endless videos. Needs internet.</p>
+   <div class="field"><label>Songs button on the home screen</label>${seg('songsCorner',[['true','On'],['false','Off']])}</div>
+   <div class="field"><label>Offer a song after she voices a sticker</label>${seg('songReward',[['false','Off'],['true','On']])}<p class="note">Off by default. A "Song time" button appears on the done screen; she taps it if she wants it. Leave this off during the baseline weeks.</p></div>
+   <div class="field"><label>Time limit per song</label>${seg('songMax',[[45,'45 sec'],[90,'1½ min'],[180,'3 min'],[600,'Whole song']])}</div></div>
+   <div class="sec"><h3>Add a song</h3><p class="note">Find the song on YouTube, tap Share › Copy link, and paste it here. Searching by title from inside the app isn't possible without a paid Google key.</p>
+   <div class="row" style="justify-content:flex-start"><input class="tx" id="sgLink" placeholder="Paste a YouTube link" style="flex:1" autocomplete="off"><button class="sm acc" id="sgAdd">Add</button></div><p class="note" id="sgMsg"></p></div>
+   <div class="sec"><div class="list">${songs.map((x,i)=>`<div class="item"><img src="${thumb(x.vid)}" alt="" style="width:88px;height:50px"><div class="t">${esc(x.title)}<small>${x.broken?"Can't play inside apps":x.on?'On':'Off'}</small></div><button class="sm" data-try="${i}">Play</button><button class="sm" data-tog="${i}">${x.on?'Turn off':'Turn on'}</button><button class="sm red" data-del="${i}">Remove</button></div>`).join('')}</div>
+   <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="sm" id="sgReset">Restore the starter list</button></div></div>`;
+  $('pBody').querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>playSong(songs[+b.dataset.try].vid,30));
+  $('pBody').querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{const x=songs[+b.dataset.tog];x.on=!x.on;x.broken=false;await saveSongs();tSongs()});
+  $('pBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{songs.splice(+b.dataset.del,1);await saveSongs();tSongs()});
+  $('sgReset').onclick=async()=>{songs=DEFAULT_SONGS.map(x=>({...x,on:true}));await saveSongs();tSongs()};
+  $('sgAdd').onclick=async()=>{const id=ytId($('sgLink').value.trim());if(!id){$('sgMsg').textContent="That doesn't look like a YouTube link.";return}
+    let title='Song';try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(r.ok)title=(await r.json()).title||title;else{$('sgMsg').textContent="YouTube says that video isn't available.";return}}catch(e){}
+    songs.unshift({vid:id,title,on:true});await saveSongs();tSongs()};
+  $('pBody').querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.s,v=b.dataset.v;S[k]=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;saveSettings();tSongs()})};
+
 /* ============ sync (Supabase: one private family account) ============ */
 const SB_URL='https://kgljlvvnlmhcotpxcmdg.supabase.co',SB_KEY='sb_publishable_evRLLryQGGU6z2VVU8Q-_A_nQWOT70x'; // filled in once the family's Supabase project exists
 let sb=null,sbUser=null,syncBusy=false,syncT=0,lastSync=null,syncErr='';
