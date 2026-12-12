@@ -187,6 +187,30 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
 #recTag{display:inline-flex;align-items:center;gap:10px;background:#dc2626;color:#fff;border-radius:999px;padding:6px 18px;font-weight:700;font-size:20px}
 #recTag i{width:12px;height:12px;border-radius:50%;background:#fff;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.2}}
+
+/* fit every screen to the iPad with no page scrolling */
+html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;inset:0;width:100%}
+.screen{height:100dvh}
+#home.on{display:flex;flex-direction:column;overflow:hidden}
+#hero{flex:none;grid-template-columns:minmax(0,clamp(150px,26dvh,260px)) minmax(0,1fr);padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:20px}
+#hello{font-size:clamp(34px,5dvh,56px)}#heroSub{margin-bottom:14px;font-size:20px}
+.act{min-height:clamp(96px,14dvh,140px)}
+#homeBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#grid{padding-bottom:24px}
+#plus{display:none}
+#photo .center,#say .center{gap:clamp(8px,2dvh,20px);min-height:0}
+#crop{width:min(52dvh,80vw)}.zoomrow{width:min(52dvh,80vw)}
+#stage{width:min(42dvh,70vw)}
+#sayWord{font-size:clamp(34px,6dvh,60px)}
+.cb .c{width:clamp(84px,12dvh,110px);height:clamp(84px,12dvh,110px)}
+.cb.stop .c{width:clamp(120px,18dvh,160px);height:clamp(120px,18dvh,160px)}
+.cb.stop{font-size:24px}
+@media (orientation:landscape){
+ #say .center{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;align-content:center;justify-items:center;column-gap:40px}
+ #say #stage{grid-row:1/5;width:min(70dvh,44vw)}
+ #photo .center{display:grid;grid-template-columns:auto minmax(0,360px);grid-template-rows:auto auto auto;align-content:center;justify-content:center;column-gap:40px}
+ #photo #crop{grid-row:1/4;width:min(72dvh,52vw)}#photo .zoomrow{width:100%}#photo #photoBtns{flex-direction:column;align-items:stretch}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -416,11 +440,21 @@ const renderHome=()=>{const v=buttons.filter(b=>b.voiced),o=outlines();
 let heroKey='';
 const renderHero=async()=>{const h=await get('kv','hero');const mode=S.heroMode||'cartoon';const img=$('heroImg'),g=$('girl');
   if(mode==='cartoon'||!h||!h.v){img.hidden=true;g.style.display='';return}
-  const k=mode+h.t;if(k!==heroKey){heroKey=k;img.src=mode==='sketch'?await sketchURL(h.v):URL.createObjectURL(h.v)}img.hidden=false;g.style.display='none'};
-const sketchURL=blob=>new Promise(res=>{const im=new Image();im.onload=()=>{const W=600,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.drawImage(im,0,0,W,W);const d=x.getImageData(0,0,W,W),p=d.data,g=new Float32Array(W*W);
-  for(let i=0;i<W*W;i++)g[i]=0.3*p[i*4]+0.59*p[i*4+1]+0.11*p[i*4+2];
-  const bl=new Float32Array(W*W);for(let y=1;y<W-1;y++)for(let x2=1;x2<W-1;x2++){let s=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)s+=g[(y+dy)*W+x2+dx];bl[y*W+x2]=s/9}
-  for(let y=1;y<W-1;y++)for(let x2=1;x2<W-1;x2++){const i=y*W+x2;const gx=-bl[i-W-1]-2*bl[i-1]-bl[i+W-1]+bl[i-W+1]+2*bl[i+1]+bl[i+W+1];const gy=-bl[i-W-1]-2*bl[i-W]-bl[i-W+1]+bl[i+W-1]+2*bl[i+W]+bl[i+W+1];let m=Math.hypot(gx,gy);let v=255-Math.min(255,Math.max(0,(m-18)*2.2));v=v>235?255:v*0.85;p[i*4]=p[i*4+1]=p[i*4+2]=v;p[i*4+3]=255}
+  const k=mode+h.t;if(k!==heroKey){heroKey=k;img.src=(mode==='sketch'||mode==='color')?await sketchURL(h.v,mode):URL.createObjectURL(h.v)}img.hidden=false;g.style.display='none'};
+/* coloring-book look, made on the iPad: smooth, find edges (difference of blurs), fade the busy background */
+const boxBlur=(src,W,r)=>{const t=new Float32Array(W*W),o=new Float32Array(W*W),n=2*r+1;
+  for(let y=0;y<W;y++){let s=0;for(let x=-r;x<=r;x++)s+=src[y*W+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[y*W+x]=s/n;s+=src[y*W+Math.min(W-1,x+r+1)]-src[y*W+Math.max(0,x-r)]}}
+  for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(W-1,Math.max(0,y))*W+x];for(let y=0;y<W;y++){o[y*W+x]=s/n;s+=t[Math.min(W-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}return o};
+const gauss=(a,W,sig)=>{const r=Math.max(1,Math.round(sig*0.9));return boxBlur(boxBlur(boxBlur(a,W,r),W,r),W,r)};
+const median5=(a,W)=>{const o=new Float32Array(W*W),v=new Float32Array(25);for(let y=0;y<W;y++)for(let x=0;x<W;x++){let k=0;for(let dy=-2;dy<=2;dy++){const yy=Math.min(W-1,Math.max(0,y+dy));for(let dx=-2;dx<=2;dx++)v[k++]=a[yy*W+Math.min(W-1,Math.max(0,x+dx))]}v.sort();o[y*W+x]=v[12]}return o};
+const sketchURL=(blob,mode)=>new Promise(res=>{const im=new Image();im.onload=()=>{const W=600,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.drawImage(im,0,0,W,W);const d=x.getImageData(0,0,W,W),p=d.data,N=W*W;
+  const R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N),g=new Float32Array(N);for(let i=0;i<N;i++){R[i]=p[i*4]/255;G[i]=p[i*4+1]/255;B[i]=p[i*4+2]/255;g[i]=0.3*R[i]+0.59*G[i]+0.11*B[i]}
+  const gm=median5(median5(g,W),W),g1=gauss(gm,W,2),g2=gauss(gm,W,4);
+  let cr,cg,cb;if(mode==='color'){cr=gauss(median5(R,W),W,1.5);cg=gauss(median5(G,W),W,1.5);cb=gauss(median5(B,W),W,1.5)}
+  for(let y=0;y<W;y++)for(let x2=0;x2<W;x2++){const i=y*W+x2;const r=Math.hypot(x2-W/2,y-W/2)/W;const fade=Math.min(1,Math.max(0,(0.5-r)/0.12));
+    const dark=Math.min(1,Math.max(0,(g2[i]-g1[i]-0.015)/0.03))*fade;const ln=1-dark;
+    if(mode==='color'){const q=v=>{v=Math.round(v*5)/5;v=1-(1-v)*0.55;return 1-(1-v)*fade};p[i*4]=255*q(cr[i])*ln;p[i*4+1]=255*q(cg[i])*ln;p[i*4+2]=255*q(cb[i])*ln}
+    else{p[i*4]=p[i*4+1]=p[i*4+2]=255*ln}p[i*4+3]=255}
   x.putImageData(d,0,0);c.toBlob(b=>res(URL.createObjectURL(b)),'image/png')};im.src=URL.createObjectURL(blob)});
 let holdT=null;const HB=$('homeBody');
 HB.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t)return;clearTimeout(holdT);holdT=setTimeout(()=>{holdT='fired';const b=buttons.find(x=>x.id===t.dataset.id);if(b){stopAll();openMenu(b)}},700)});
@@ -442,7 +476,7 @@ $('listenBtn').onclick=async()=>{if(playAll){stopAll();return}const run=playAll=
   for(const b of buttons.filter(x=>x.voiced)){if(run.stop)break;const t=$('grid').querySelector(`[data-id="${CSS.escape(b.id)}"]`);const r=recById.get(b.recId);if(!r)continue;
     if(t){t.classList.add('playing');t.scrollIntoView({block:'nearest',behavior:'smooth'})}await playBlob(r.blob,'r'+r.id);if(t)t.classList.remove('playing');await new Promise(z=>setTimeout(z,500))}
   if(playAll===run)stopAll()};
-$('home').addEventListener('scroll',()=>{$('plus').classList.toggle('show',$('home').scrollTop>$('hero').offsetHeight-40)},{passive:true});
+$('stage').addEventListener('click',()=>{if(cur&&cur.phase==='rec')finishRec()});
 $('makeBtn').onclick=()=>{stopAll();$('plus').onclick()};
 $('plus').onclick=()=>{const o=outlines();if(S.gate==='nudge'&&o.length>=S.nudgeN){openNudge(o);return}if(S.gate==='gate'&&o.length){openNudge(o);return}
   newDraft()};
@@ -533,7 +567,7 @@ const hearIt=async auto=>{if(!cur||cur.phase==='rec')return;cur.modelHeard=true;
 const sayUI=()=>{const c=cur,ph=c.phase,h=$('sayHint'),B=$('sayBtns'),st=$('stage');st.classList.toggle('live',ph==='rec');
   if(ph==='ready'||ph==='model'){h.textContent=ph==='model'?'Listen…':'Tap the red button, then say it';
     B.innerHTML=cb('hearB','',ICON.spk,'Hear it')+cb('recB','rec',ICON.rec,'Record');if(ph==='model'){$('recB').disabled=true;$('hearB').disabled=true}}
-  if(ph==='rec'){h.innerHTML='<span id="recTag"><i></i>Recording <span id="recT">0:00</span></span>';B.innerHTML=cb('stopB','stop',ICON.stop,'Stop')}
+  if(ph==='rec'){h.innerHTML='<span id="recTag"><i></i>Recording <span id="recT">0:00</span></span>';B.innerHTML=cb('stopB','stop',ICON.stop,'Tap to stop')}
   if(ph==='review'){h.textContent='Is that how you want it?';B.innerHTML=cb('playB','',ICON.play,'Play')+cb('redoB','',ICON.redo,'Redo')+cb('keepB','keep',ICON.ok,'Keep')}
   const later=ph!=='rec'&&c.b.fresh&&S.gate!=='gate';$('sayLater').innerHTML=later?'<button class="link" id="laterB">Save for later, without my voice</button>':'';
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
@@ -667,9 +701,9 @@ const seg=(key,opts)=>`<div class="seg" data-s="${key}">${opts.map(([v,l])=>`<bu
 const tSettings=()=>{loadVoices();const en=voices.filter(v=>/^en/.test(v.lang));
   $('pBody').innerHTML=`<div class="sec"><h3>Home screen</h3>
    <div class="field"><label>Her name, for the greeting</label><input class="tx" id="kidIn" value="${esc(S.kidName)}" placeholder="Name" autocomplete="off"></div>
-   <div class="field"><label>Picture</label>${seg('heroMode',[['cartoon','Cartoon'],['sketch','Coloring-book photo'],['photo','Photo']])}
+   <div class="field"><label>Picture</label>${seg('heroMode',[['sketch','Coloring book'],['color','Colored pencil'],['photo','Photo'],['cartoon','Cartoon']])}
    <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="sm acc" id="heroUp">Choose a photo…</button></div>
-   <p class="note">A photo you choose stays on this iPad only. "Coloring-book photo" turns it into line art.</p></div></div>
+   <p class="note">A photo you choose stays on this iPad only. Coloring book and Colored pencil turn it into a drawing; it takes a few seconds.</p></div></div>
    <div class="sec"><h3>Saying it</h3>
    <div class="field"><label>How firm to be</label>${seg('gate',[['open','Open'],['nudge','Nudge'],['gate','Gate']])}<p class="note">Open: she can always tap "later" and keep making buttons. Nudge: once ${S.nudgeN} buttons are waiting for her voice, she picks one to voice before making a new one. Gate: every button needs a voice attempt; any sound counts.</p></div>
    <div class="field"><label>Nudge after this many waiting buttons</label>${seg('nudgeN',[[2,'2'],[3,'3'],[4,'4'],[5,'5']])}</div>
