@@ -57,7 +57,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #waitRow{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px}#waitRow .tile{width:130px;flex:none}
 .tile.playing{border-color:var(--acc);transform:scale(1.04)}
 @media(max-width:720px){#hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}#heroPic{width:200px}#acts{margin:0 auto}#heroText{width:100%}}
-#lockdot{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--line);position:relative}
+#lockdot{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--line);position:absolute;z-index:2}
 #lockdot i{width:10px;height:10px;border-radius:50%;background:var(--line)}
 #lockdot svg{position:absolute;inset:0;transform:rotate(-90deg)}
 #count{color:var(--soft);font-size:16px}
@@ -201,7 +201,8 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
 <path d="M64 98c-6-34 18-62 56-62s62 28 56 62c-2 14-6 20-8 26H72c-2-6-6-12-8-26z" fill="#4a3226"/>
 <ellipse cx="120" cy="122" rx="54" ry="60" fill="#f6cfb2"/>
 <path d="M66 108c2-24 20-44 54-44s52 20 54 44c-8-10-14-14-20-14-4-8-14-12-34-12s-30 4-34 12c-6 0-12 4-20 14z" fill="#4a3226"/>
-<path d="M68 104c-6 8-8 18-6 28M172 104c6 8 8 18 6 28" fill="none" stroke="#4a3226" stroke-width="6"/>
+<g fill="#4a3226"><circle cx="66" cy="104" r="9"/><circle cx="63" cy="120" r="8"/><circle cx="66" cy="134" r="6"/><circle cx="174" cy="104" r="9"/><circle cx="177" cy="120" r="8"/><circle cx="174" cy="134" r="6"/><circle cx="84" cy="86" r="9"/><circle cx="156" cy="86" r="9"/><circle cx="100" cy="80" r="8"/><circle cx="140" cy="80" r="8"/></g>
+<path d="M70 98q6-6 10 0M160 98q6-6 10 0M92 84q5-5 10 0M138 84q5-5 10 0" fill="none" stroke="#2a2230" stroke-width="2"/>
 <path d="M64 92c10-30 32-44 56-44s46 14 56 44" fill="none" stroke="#2a2230" stroke-width="18"/>
 <path d="M64 92c10-30 32-44 56-44s46 14 56 44" fill="none" stroke="#ebe5f7" stroke-width="12"/>
 <g stroke-width="1.6">
