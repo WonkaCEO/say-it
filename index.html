@@ -878,17 +878,20 @@ const tSync=async()=>{if(!syncOn()){$('pBody').innerHTML=`<div class="sec"><h3>S
     $('syGo').onclick=async()=>{$('syMsg').textContent='Signing in…';try{await signIn($('syEmail').value.trim(),$('syPw').value);toast('Signed in. Syncing…');tSync()}catch(e){$('syMsg').textContent=e.message||'Could not sign in'}};return}
   $('pBody').innerHTML=`<div class="sec"><h3>Sync and backup</h3><p class="note">Signed in as <b>${esc(sbUser.email)}</b>. Changes go to the backup and her other iPads within about 30 seconds when there's internet.</p>
    <div class="kpis"><div class="kpi"><span>Last synced</span><b style="font-size:22px">${lastSync?esc(fmtDT(lastSync)):(syncBusy?'Syncing…':'Not yet')}</b></div><div class="kpi"><span>Waiting to upload</span><b>${n}</b></div></div>
-   ${syncErr?`<p class="note" style="color:#dc2626">Last problem: ${esc(syncErr)}</p>`:''}
+   <div class="kpis"><div class="kpi"><span>Stickers on this iPad</span><b>${buttons.length}</b></div><div class="kpi"><span>Stickers in the backup</span><b id="syCloud">…</b></div><div class="kpi"><span>Recordings in the backup</span><b id="syCloudR">…</b></div></div>
+   ${syncErr?`<p class="note" style="color:#dc2626">Last problem: ${esc(syncErr)}</p>`:'<p class="note">No problems.</p>'}
    <div class="row" style="justify-content:flex-start"><button class="sm acc" id="syNow">Sync now</button><button class="sm" id="syOut">Sign out of this iPad</button></div></div>`;
   $('syNow').onclick=()=>{toast('Syncing…');syncNow()};
+  (async()=>{try{const a=await sb.from('items').select('id',{count:'exact',head:true}).eq('store','buttons').eq('deleted',false);const b=await sb.from('items').select('id',{count:'exact',head:true}).eq('store','recs').eq('deleted',false);
+    if(a.error)throw a.error;$('syCloud').textContent=a.count??'?';$('syCloudR').textContent=b.count??'?'}catch(e){$('syCloud').textContent='?';syncErr=e.message}})();
   $('syOut').onclick=async()=>{if(!await ask('Sign out of this iPad?','Her stickers stay on this iPad, but stop syncing until you sign in again.'))return;await sb.auth.signOut();sbUser=null;tSync()}};
 
 /* first-time setup */
 const openSetup=()=>{$('suName').value=S.kidName||'';$('suSync').hidden=!syncOn();go('setup')};
-$('suIn').onclick=async()=>{$('suInMsg').textContent='Signing in…';try{await signIn($('suEmail').value.trim(),$('suPw').value);firstRun=false;await reloadState();toast('Signed in. Her stickers are coming over.');toHome()}catch(e){$('suInMsg').textContent=e.message||'Could not sign in'}};
+$('suIn').onclick=async()=>{$('suInMsg').textContent='Signing in…';try{await signIn($('suEmail').value.trim(),$('suPw').value);await reloadState();const n=buttons.length;$('suInMsg').textContent=syncErr?'Signed in, but sync had a problem: '+syncErr:`Signed in. ${n} sticker${n===1?'':'s'} came over from the backup.`;if(S.kidName)$('suName').value=S.kidName}catch(e){$('suInMsg').textContent=e.message||'Could not sign in'}};
 $('suPhoto').onclick=()=>{setupPhoto=true;$('heroIn').click()};
 $('suMic').onclick=async()=>{try{const st=await getMic();releaseMic(st);$('suMicNote').textContent='Microphone is ready.'}catch(e){$('suMicNote').textContent='The microphone was not allowed. You can allow it later in iPad Settings › Safari › Microphone.'}};
-$('suGo').onclick=async()=>{if(sbUser){toHome();return}const c=$('suCode').value.trim();if(c&&!/^\d{4}$/.test(c)){toast('The code needs 4 digits');return}if(c)S.code=c;S.kidName=$('suName').value.trim();await saveSettings();firstRun=false;toHome()};
+$('suGo').onclick=async()=>{const c=$('suCode').value.trim();if(c&&!/^\d{4}$/.test(c)){toast('The code needs 4 digits');return}if(c)S.code=c;const nm=$('suName').value.trim();if(nm||!sbUser)S.kidName=nm;await saveSettings();firstRun=false;toHome()};
 /* ============ boot ============ */
 (async()=>{await openDB();try{await migrate()}catch(e){console.warn(e)}await loadSettings();await loadButtons();renderHome();(await all('models')).forEach(m=>modelCache.set(m.id,m));{const rs=await all('recs');rs.forEach(r=>recById.set(r.id,r));unpCount=rs.filter(r=>r.kept&&!r.prompted).length}renderHome();if(firstRun&&!buttons.length)openSetup();if(syncOn())sbInit().then(()=>syncNow());
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
