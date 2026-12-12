@@ -173,7 +173,15 @@ textarea.tx{font:13px/1.4 ui-monospace,monospace;width:100%;height:160px;padding
 #nameClr{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;background:var(--bg);color:var(--soft);font-size:22px}
 #crop{position:relative;width:min(52vh,80vw);aspect-ratio:1;border-radius:28px;overflow:hidden;background:var(--card);touch-action:none;border:3px solid var(--line)}
 #camLive{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.shutter{width:96px;height:96px;border-radius:50%;background:#fff;border:6px solid var(--acc);box-shadow:0 0 0 4px #fff inset}
+.camCtl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;width:min(560px,100%)}
+.camCtl .side{background:none;color:var(--soft);font-size:16px;font-weight:700;min-height:48px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.camCtl .side svg{width:28px;height:28px}
+.shutterWrap{display:flex;flex-direction:column;align-items:center;gap:8px;font-family:"Fredoka",sans-serif;font-weight:600;font-size:22px;color:var(--ink)}
+.shutter{width:clamp(104px,15dvh,132px);height:clamp(104px,15dvh,132px);border-radius:50%;background:var(--card);border:7px solid var(--ink);display:grid;place-items:center;padding:0}
+.shutter span{width:76%;height:76%;border-radius:50%;background:var(--pink);display:grid;place-items:center;color:#fff;transition:transform .1s}
+.shutter span svg{width:44%;height:44%}
+.shutter:active span{transform:scale(.9)}
+.afterCtl{display:flex;flex-direction:column;align-items:center;gap:6px}
 #crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none;display:none}
 #cropHint{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:20px;text-align:center;padding:20px;pointer-events:none}
 .zoomrow{display:flex;align-items:center;gap:14px;width:min(52vh,80vw);font-size:28px;color:var(--soft)}
@@ -214,7 +222,7 @@ html,body{overflow:hidden;overscroll-behavior:none;height:100%;position:fixed;in
  #say .center{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;align-content:center;justify-items:center;column-gap:40px}
  #say #stage{grid-row:1/5;width:min(70dvh,44vw)}
  #photo .center{display:grid;grid-template-columns:auto minmax(0,360px);grid-template-rows:auto auto auto;align-content:center;justify-content:center;column-gap:40px}
- #photo #crop{grid-row:1/4;width:min(72dvh,52vw)}#photo .zoomrow{width:100%}#photo #photoBtns{flex-direction:column;align-items:stretch}
+ #photo #crop{grid-row:1/4;width:min(72dvh,52vw)}#photo .zoomrow{width:100%}#photo #photoBtns{flex-direction:column;align-items:center}
 }
 
 #findRow{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}
@@ -456,7 +464,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* Sync hook: every write goes through put/del above. A future sync layer
    (family account + cloud) plugs in here and replays changes to other iPads. */
 
-const APP_VERSION='0.22 (Dec 12)';
+const APP_VERSION='0.23 (Dec 12)';
 const DEF={code:'1234',gate:'open',nudgeN:3,model:'auto',fadeN:5,showCard:25,names:'Mom, Dad',rate:0.85,voice:'',phase:'app',keepMic:true,alive:true,sing:false,tune:'twinkle',singFade:true,singFadeN:10,songsCorner:true,songReward:false,songMax:90,snippets:true,snipLen:12,surprise:25,showLvl:1,showAuto:false,showAutoN:5,showStreak:0,showMiss:0,kidName:'',heroMode:'cartoon'};
 let S={...DEF};
 let firstRun=false;
@@ -657,8 +665,8 @@ const cropBlob=()=>new Promise(res=>{const m=640,s=CR.base*CR.z,c=document.creat
 
 let cropFor=null,photoFor=null,photoBack='parent',setupPhoto=false;
 const renderPhoto=()=>{document.querySelector('#photo .steps').style.visibility=cropFor?'hidden':'visible';
-  if(cropFor==='btn'&&!CR.cv){liveUI('Take a new picture');$('photoBtns').insertAdjacentHTML('afterbegin','<button class="sm" id="hCancel">Cancel</button>');$('hCancel').onclick=()=>{stopCam();btnPhotoDone()};return}
-  if(cropFor==='btn'){stopCam();$('photoTitle').textContent='Move and zoom to fit';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
+  if(cropFor==='btn'&&!CR.cv){liveUI('Take a new picture');return}
+  if(cropFor==='btn'){stopCam();$('photoTitle').textContent='Move and zoom to fit';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<div class="afterCtl"><button class="pill" id="hUse" style="min-height:76px;font-size:26px;padding:0 44px">Use this picture</button><button class="link" id="hCancel">Cancel</button></div>';
     $('hCancel').onclick=btnPhotoDone;$('hUse').onclick=async()=>{const x=buttons.find(y=>y.id===photoFor);if(x){x.photo=await cropBlob();urls.delete('p'+x.id);await put('buttons',x);logEvent('new_photo',{buttonId:x.id});await loadButtons()}btnPhotoDone()};requestAnimationFrame(()=>layoutCrop());return}
   if(cropFor==='hero'){$('photoTitle').textContent='Move and zoom to pick the part to show';$('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;$('photoBtns').innerHTML='<button class="pill ghost" id="hCancel">Cancel</button><button class="pill" id="hUse">Use</button>';
     $('hCancel').onclick=heroDone;$('hUse').onclick=async()=>{const b=await cropBlob();await put('kv',{id:'hero',v:b,t:Date.now()});if(S.heroMode==='cartoon'){S.heroMode='sketch';saveSettings()}heroKey='';heroDone()};requestAnimationFrame(()=>layoutCrop());return}
@@ -666,7 +674,7 @@ const renderPhoto=()=>{document.querySelector('#photo .steps').style.visibility=
   if(!has){liveUI('Take a picture of your sticker');return}
   stopCam();$('photoTitle').textContent='Move and zoom to fit';
   $('cropImg').style.display='block';$('cropHint').textContent='';$('zoomRow').hidden=false;
-  $('photoBtns').innerHTML='<button class="pill ghost" id="retake">Retake</button><button class="pill" id="usePh">Use &#8250;</button>';
+  $('photoBtns').innerHTML='<div class="afterCtl"><button class="pill" id="usePh" style="min-height:76px;font-size:26px;padding:0 44px">Use this picture &#8250;</button><button class="link" id="retake">Retake</button></div>';
   $('retake').onclick=()=>{draft.src=null;CR.cv=null;renderPhoto()};$('usePh').onclick=useDraft;
   requestAnimationFrame(()=>layoutCrop())};
 /* live camera inside the crop frame */
@@ -675,7 +683,7 @@ const stopCam=()=>{if(camStream){camStream.getTracks().forEach(t=>t.stop());camS
 const startCam=async()=>{stopCam();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
   camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.camFacing||'environment',width:{ideal:1920},height:{ideal:1440}},audio:false});const v=$('camLive');v.srcObject=camStream;v.hidden=false;try{await v.play()}catch(e){}};
 const liveUI=async title=>{$('photoTitle').textContent=title;$('cropImg').style.display='none';$('zoomRow').hidden=true;$('cropHint').textContent='';
-  $('photoBtns').innerHTML='<button class="sm" id="flipB">&#8646; Flip camera</button><button class="shutter" id="shot" aria-label="Take picture"></button><button class="sm" id="libB">Choose a photo</button>';
+  $('photoBtns').innerHTML=`<div class="camCtl"><button class="side" id="flipB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2"/></svg>Flip</button><div class="shutterWrap"><button class="shutter" id="shot" aria-label="Take picture"><span>${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'}</span></button>Take picture</div><button class="side" id="libB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>Photos</button></div>`;
   $('libB').onclick=()=>$('libIn').click();$('flipB').onclick=async()=>{S.camFacing=(S.camFacing||'environment')==='environment'?'user':'environment';saveSettings();try{await startCam()}catch(e){}};
   $('shot').onclick=()=>{const v=$('camLive');if(!camStream||!v.videoWidth){$('camIn').click();return}const c=document.createElement('canvas');const k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);const x=c.getContext('2d');
     if((S.camFacing||'environment')==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0,c.width,c.height);stopCam();gotPhoto(c)};
