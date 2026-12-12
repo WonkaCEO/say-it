@@ -833,7 +833,7 @@ const photoPicked=async f=>{if(!f){photoFor=null;return}const cv=await loadSrc(f
 $('btnCam').onchange=()=>{const f=$('btnCam').files[0];$('btnCam').value='';photoPicked(f)};
 $('heroIn').onchange=async()=>{const f=$('heroIn').files[0];$('heroIn').value='';if(!f){photoFor=null;return}const cv=await loadSrc(f);if(!cv){toast('That picture did not open.');return}cropFor=photoFor?'btn':'hero';CR.cv=cv;go('photo');renderPhoto();setSrc(cv)};
 /* ============ sync (Supabase: one private family account) ============ */
-const SB_URL='',SB_KEY=''; // filled in once the family's Supabase project exists
+const SB_URL='https://kgljlvvnlmhcotpxcmdg.supabase.co',SB_KEY='sb_publishable_evRLLryQGGU6z2VVU8Q-_A_nQWOT70x'; // filled in once the family's Supabase project exists
 let sb=null,sbUser=null,syncBusy=false,syncT=0,lastSync=null,syncErr='';
 const syncOn=()=>!!(SB_URL&&SB_KEY);
 const loadSB=()=>new Promise((res,rej)=>{if(window.supabase)return res();const sc=document.createElement('script');sc.src='supabase.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
